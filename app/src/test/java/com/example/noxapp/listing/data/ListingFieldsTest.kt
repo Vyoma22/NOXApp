@@ -1,6 +1,5 @@
 package com.example.noxapp.listing.data
 
-import com.example.noxapp.listing.data.Listing
 import com.google.firebase.Timestamp
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse

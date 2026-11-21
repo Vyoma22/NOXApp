@@ -1,7 +1,6 @@
 
 package com.example.noxapp.listing.data
 
-import com.example.noxapp.listing.data.Listing
 import com.example.noxapp.profile.SellerProfile
 import com.example.noxapp.profile.UserProfile
 import com.google.firebase.firestore.DocumentSnapshot

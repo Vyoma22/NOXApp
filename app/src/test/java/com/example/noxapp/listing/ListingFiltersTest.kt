@@ -1,9 +1,6 @@
 package com.example.noxapp.listing
 
-import com.example.noxapp.listing.BrowseFilters
 import com.example.noxapp.listing.data.Listing
-import com.example.noxapp.listing.PriceRange
-import com.example.noxapp.listing.SortOption
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
