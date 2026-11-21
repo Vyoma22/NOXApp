@@ -20,7 +20,12 @@ import kotlinx.coroutines.launch
 import java.text.DateFormat
 import java.util.Date
 
-// App entry point
+/**
+ * Launcher screen and session router. Firebase persists sign-ins across launches, so onStart
+ * re-checks access and skips the form entirely for a returning student: verified users land in
+ * MainActivity, unverified ones on the verify screen, and graduated accounts get a dialog
+ * explaining that their access ended.
+ */
 class LoginActivity : AppCompatActivity() {
 
     private lateinit var emailLayout: TextInputLayout
@@ -31,6 +36,7 @@ class LoginActivity : AppCompatActivity() {
     private lateinit var progress: ProgressBar
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        // Must run before super.onCreate so the auth theme is applied when the window is built.
         setTheme(R.style.Theme_NOXApp_Auth) // cream login look, see auth_styles.xml
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -57,11 +63,14 @@ class LoginActivity : AppCompatActivity() {
         if (AuthRepo.isSignedIn()) lifecycleScope.launch { route() }
     }
 
+    // Normalise once so validation and Firebase always see the same lowercase address.
     private fun email() = emailInput.text?.toString().orEmpty().trim().lowercase()
 
     private fun attemptLogin() {
         val email = email()
         val password = passwordInput.text?.toString().orEmpty()
+        // Check the school domain locally before spending a network round-trip; the inline
+        // TextInputLayout errors show every problem at once under the offending field.
         emailLayout.error = if (EmailValidator.isAllowed(email)) null
         else "Use your @ontariotechu.net or @dcmail.ca email"
         passwordLayout.error = if (password.isEmpty()) "Enter your password" else null
@@ -82,6 +91,8 @@ class LoginActivity : AppCompatActivity() {
     // Sends the user to the right screen based on [AuthRepo.checkAccess]
     private suspend fun route() {
         setLoading(true)
+        // A failed check (offline, Firebase hiccup) keeps the form usable instead of trapping
+        // the user on a spinner; the error is explained through AuthErrors.
         val state = try {
             AuthRepo.checkAccess()
         } catch (e: Exception) {
@@ -98,6 +109,7 @@ class LoginActivity : AppCompatActivity() {
         }
     }
 
+    /** Explains the graduation lockout; checkAccess already signed the expired account out. */
     private fun showAccessEnded(endedOn: Date) {
         val date = DateFormat.getDateInstance(DateFormat.LONG).format(endedOn)
         MaterialAlertDialogBuilder(this)
@@ -116,6 +128,8 @@ class LoginActivity : AppCompatActivity() {
         lifecycleScope.launch {
             try {
                 AuthRepo.sendPasswordReset(email)
+                // Deliberately vague: the toast must not reveal whether an account exists,
+                // so outsiders cannot probe which students are registered.
                 toast("If an account exists for $email, a reset link is on its way.")
             } catch (e: Exception) {
                 toast(AuthErrors.message(e))
@@ -123,6 +137,7 @@ class LoginActivity : AppCompatActivity() {
         }
     }
 
+    // Disabling the button while a call is in flight stops double-taps firing two sign-ins.
     private fun setLoading(loading: Boolean) {
         progress.isVisible = loading
         loginButton.isEnabled = !loading

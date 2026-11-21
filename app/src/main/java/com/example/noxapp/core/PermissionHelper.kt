@@ -10,8 +10,14 @@ import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 
+/**
+ * Shared runtime-permission plumbing (camera, photos) so every screen handles denial the same
+ * way: check first, and when the OS refuses, explain why the feature needs the permission and
+ * offer the only remaining recovery path.
+ */
 object PermissionHelper {
 
+    /** True only when every listed permission is currently granted. */
     fun hasAll(context: Context, vararg permissions: String): Boolean =
         permissions.all {
             ContextCompat.checkSelfPermission(context, it) == PackageManager.PERMISSION_GRANTED
@@ -19,7 +25,9 @@ object PermissionHelper {
 
     /**
      * Checks whether the user selected "Don't ask again" (or denied twice on Android 11+).
-     * Call this ONLY inside the ActivityResultCallback after a permission comes back denied.
+     * Call this ONLY inside the ActivityResultCallback after a permission comes back denied:
+     * shouldShowRequestPermissionRationale is also false before the very first ask, so calling
+     * it earlier would misread a first-time user as permanently denied.
      */
     fun isPermanentlyDenied(activity: Activity, permissions: Array<String>): Boolean =
         permissions.any { perm ->
@@ -44,6 +52,8 @@ object PermissionHelper {
             .setNegativeButton("Not Now", null)
 
         if (permanentlyDenied) {
+            // Android will never show the system prompt again for this permission, so the
+            // app's own Settings page is the only place the user can still grant it.
             builder.setPositiveButton("Open Settings") { _, _ ->
                 val intent = Intent(
                     Settings.ACTION_APPLICATION_DETAILS_SETTINGS,

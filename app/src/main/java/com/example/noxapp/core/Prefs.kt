@@ -11,6 +11,11 @@ import java.util.Locale
 
 /** Local, per-device settings. Account fields continue to live in Firestore. */
 object Prefs {
+    // All keys live in one private file, "nox_settings". Two groups:
+    //  - theme / default_sort: device-wide preferences chosen in Settings.
+    //  - browse_*: a snapshot of the Browse tab (query, category, price, condition, map circle,
+    //    sort, and whether the category list is expanded) so the search survives tab switches
+    //    and process death. browse_user records whose snapshot it is.
     private const val FILE = "nox_settings"
     private const val KEY_THEME = "theme"
     private const val KEY_SORT = "default_sort"
@@ -25,15 +30,19 @@ object Prefs {
     private const val KEY_BROWSE_SORT = "browse_sort"
     private const val KEY_BROWSE_EXPANDED = "browse_expanded"
 
+    /** The user's night-mode choice; [labelRes] is the string shown in the Settings picker. */
     enum class Theme(val labelRes: Int) {
         SYSTEM(R.string.settings_theme_system),
         LIGHT(R.string.settings_theme_light),
         DARK(R.string.settings_theme_dark)
     }
 
+    // applicationContext avoids holding an Activity reference; MODE_PRIVATE keeps other apps out.
     private fun prefs(context: Context) =
         context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
 
+    // Enums are stored by name; an unknown or missing name falls back to SYSTEM so a stale
+    // value from an older install can never crash the lookup.
     fun theme(context: Context): Theme =
         Theme.entries.firstOrNull { it.name == prefs(context).getString(KEY_THEME, null) } ?: Theme.SYSTEM
 
@@ -42,6 +51,7 @@ object Prefs {
         applyTheme(context)
     }
 
+    /** Applies the stored choice process-wide; called at startup and after every change. */
     fun applyTheme(context: Context) {
         AppCompatDelegate.setDefaultNightMode(
             when (theme(context)) {
@@ -52,6 +62,7 @@ object Prefs {
         )
     }
 
+    /** Settings' preferred sort; Browse starts with it when no saved session exists. */
     fun defaultSort(context: Context): SortOption =
         SortOption.entries.firstOrNull { it.name == prefs(context).getString(KEY_SORT, null) } ?: SortOption.NEWEST
 
@@ -67,6 +78,8 @@ object Prefs {
     fun browseSession(context: Context, userId: String?): Pair<BrowseFilters, Boolean>? {
         if (userId == null) return null
         val stored = prefs(context)
+        // The snapshot belongs to one account: a different student signing in on this phone
+        // must start fresh rather than inherit the previous user's search.
         if (stored.getString(KEY_BROWSE_USER, null) != userId) return null
         val priceName = stored.getString(KEY_BROWSE_PRICE, null)
         val sortName = stored.getString(KEY_BROWSE_SORT, null)
@@ -84,6 +97,11 @@ object Prefs {
     }
 
     // Coordinates are stored as text: SharedPreferences has no Double, and Float would round them.
+    /**
+     * Snapshots the Browse tab whenever its filters change, so they come back on the next
+     * visit even after the process is killed. [userId] scopes the snapshot to one account;
+     * null (signed out) skips saving. [categoriesExpanded] restores the category list's state.
+     */
     fun saveBrowseSession(
         context: Context,
         userId: String?,
@@ -105,6 +123,7 @@ object Prefs {
             .apply()
     }
 
+    /** Wipes the Browse snapshot; Settings calls this on sign-out and account deletion. */
     fun clearBrowseSession(context: Context) {
         prefs(context).edit()
             .remove(KEY_BROWSE_USER)
@@ -120,6 +139,7 @@ object Prefs {
             .apply()
     }
 
+    /** Maps a sort option to its display string, keeping labels out of the enum itself. */
     fun sortLabelRes(sort: SortOption): Int = when (sort) {
         SortOption.NEWEST -> R.string.sort_newest
         SortOption.PRICE_LOW -> R.string.sort_price_low
@@ -133,5 +153,7 @@ object Prefs {
             maximumFractionDigits = 1
         }.format(km)
 
+    // The unit comes from resources (not hardcoded text) so it stays translatable, even
+    // though the app currently always uses kilometres.
     fun distanceUnit(context: Context): String = context.getString(R.string.unit_km)
 }

@@ -16,7 +16,11 @@ import com.example.noxapp.core.goTo
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-// Waits for the user to click auth link
+/**
+ * Holding screen between sign-up and full access. The verification link is clicked in an email
+ * app, possibly on another device, so this screen cannot observe it directly: the button asks
+ * AuthRepo.checkAccess to reload the user from Firebase and routes on the fresh verified flag.
+ */
 class VerifyEmailActivity : AppCompatActivity() {
     private lateinit var checkButton: Button
     private lateinit var resendButton: Button
@@ -40,6 +44,8 @@ class VerifyEmailActivity : AppCompatActivity() {
 
         checkButton.setOnClickListener { checkVerified() }
         resendButton.setOnClickListener { resend() }
+        // Escape hatch for a typo'd address: sign out (which also clears the access cache)
+        // so the student can register or log in with the correct email.
         findViewById<Button>(R.id.changeAccountButton).setOnClickListener {
             AuthRepo.signOut()
             goTo(LoginActivity::class.java)
@@ -54,11 +60,14 @@ class VerifyEmailActivity : AppCompatActivity() {
                 when (AuthRepo.checkAccess()) {
                     AccessState.Allowed -> goTo(MainActivity::class.java)
                     AccessState.NeedsVerification -> toast("Not verified yet. Tap the link in the email first.")
+                    // Signed out or expired means this account cannot proceed from here;
+                    // login re-runs the check and shows the appropriate form or dialog.
                     else -> goTo(LoginActivity::class.java)
                 }
             } catch (e: Exception) {
                 toast(AuthErrors.message(e))
             } finally {
+                // finally guarantees the button comes back even when the check throws.
                 progress.isVisible = false
                 checkButton.isEnabled = true
             }
@@ -74,6 +83,8 @@ class VerifyEmailActivity : AppCompatActivity() {
             } catch (e: Exception) {
                 toast(AuthErrors.message(e))
             }
+            // Firebase rate-limits resends; a 60-second cooldown avoids TOO_MANY_REQUESTS.
+            // It runs even after a failure so a broken network cannot be hammered either.
             delay(60_000) // Firebase rate-limits resends
             resendButton.isEnabled = true
         }
