@@ -1,6 +1,6 @@
-package com.example.noxapp.listing
+package com.example.noxapp.listing.data
 
-import com.example.noxapp.listing.Listing
+import com.example.noxapp.listing.data.Listing
 
 /**
  * Builds a [Listing] from a Firestore document's raw fields.

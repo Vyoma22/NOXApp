@@ -1,4 +1,4 @@
-package com.example.noxapp.listing
+package com.example.noxapp.listing.detail
 
 import android.app.Activity
 import android.app.Dialog
@@ -23,6 +23,12 @@ import androidx.core.view.updatePadding
 import com.example.noxapp.R
 import com.example.noxapp.chat.ChatConversationActivity
 import com.example.noxapp.chat.ChatRepository
+import com.example.noxapp.listing.data.CampusLocations
+import com.example.noxapp.listing.data.Listing
+import com.example.noxapp.listing.data.ListingRepo
+import com.example.noxapp.listing.data.ListingSignals
+import com.example.noxapp.listing.data.formatPrice
+import com.example.noxapp.listing.media.MediaGallery
 import com.example.noxapp.map.MapActivity
 import com.example.noxapp.postlisting.PostListing
 import com.example.noxapp.profile.ProfileActivity

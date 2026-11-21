@@ -1,6 +1,6 @@
 package com.example.noxapp.profile
 
-import com.example.noxapp.listing.Listing
+import com.example.noxapp.listing.data.Listing
 
 /**
  * The filter rules of the read-only seller profile, kept free of Android types so they can be

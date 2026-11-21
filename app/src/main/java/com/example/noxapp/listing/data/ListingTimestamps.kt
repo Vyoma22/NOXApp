@@ -1,4 +1,4 @@
-package com.example.noxapp.listing
+package com.example.noxapp.listing.data
 
 import com.google.firebase.Timestamp
 import java.util.Date

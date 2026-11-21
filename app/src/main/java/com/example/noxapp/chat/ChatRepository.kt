@@ -1,6 +1,6 @@
 package com.example.noxapp.chat
 
-import com.example.noxapp.listing.ListingRepo
+import com.example.noxapp.listing.data.ListingRepo
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore

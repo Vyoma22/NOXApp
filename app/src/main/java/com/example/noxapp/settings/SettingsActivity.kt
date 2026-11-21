@@ -20,7 +20,7 @@ import com.example.noxapp.R
 import com.example.noxapp.auth.AuthErrors
 import com.example.noxapp.auth.AuthRepo
 import com.example.noxapp.auth.LoginActivity
-import com.example.noxapp.listing.ListingRepo
+import com.example.noxapp.listing.data.ListingRepo
 import com.example.noxapp.core.Prefs
 import com.example.noxapp.listing.SortOption
 import com.example.noxapp.profile.UserProfile

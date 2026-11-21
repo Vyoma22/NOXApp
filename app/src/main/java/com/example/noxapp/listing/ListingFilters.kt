@@ -1,6 +1,8 @@
 package com.example.noxapp.listing
 
 import android.location.Location
+import com.example.noxapp.listing.data.CampusLocations
+import com.example.noxapp.listing.data.Listing
 
 /**
  * Price brackets offered by the Browse filter.

@@ -17,8 +17,8 @@ import com.example.noxapp.core.NavTab
 import com.example.noxapp.core.applyEdgeToEdgeInsets
 import com.example.noxapp.core.checkAccessOnStart
 import com.example.noxapp.core.wireTabBar
-import com.example.noxapp.listing.Listing
-import com.example.noxapp.listing.ListingRepo
+import com.example.noxapp.listing.data.Listing
+import com.example.noxapp.listing.data.ListingRepo
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.ListenerRegistration
 import kotlinx.coroutines.Job

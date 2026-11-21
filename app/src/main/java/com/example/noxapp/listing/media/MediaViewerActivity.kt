@@ -1,4 +1,4 @@
-package com.example.noxapp.listing
+package com.example.noxapp.listing.media
 
 import android.graphics.Color
 import android.os.Build
@@ -16,7 +16,7 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.example.noxapp.R
 import com.example.noxapp.core.onPageSnapped
-import com.example.noxapp.listing.adapters.MediaPagerAdapter
+import com.example.noxapp.listing.media.adapters.MediaPagerAdapter
 
 /**
  * Fullscreen photo viewer opened from the item detail gallery.

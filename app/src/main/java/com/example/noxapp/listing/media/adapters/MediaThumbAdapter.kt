@@ -1,4 +1,4 @@
-package com.example.noxapp.listing.adapters
+package com.example.noxapp.listing.media.adapters
 
 import android.annotation.SuppressLint
 import android.view.LayoutInflater
@@ -7,7 +7,7 @@ import android.view.ViewGroup
 import android.widget.ImageView
 import androidx.recyclerview.widget.RecyclerView
 import com.example.noxapp.R
-import com.example.noxapp.listing.MediaHelper
+import com.example.noxapp.listing.media.MediaHelper
 
 class MediaThumbAdapter(
     private val imageUrls: List<String>,

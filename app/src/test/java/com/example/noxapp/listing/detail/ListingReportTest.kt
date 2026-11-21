@@ -1,6 +1,6 @@
-package com.example.noxapp.listing
+package com.example.noxapp.listing.detail
 
-import com.example.noxapp.listing.Listing
+import com.example.noxapp.listing.data.Listing
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test

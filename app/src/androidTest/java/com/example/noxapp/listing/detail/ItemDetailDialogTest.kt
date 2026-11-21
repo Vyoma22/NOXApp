@@ -1,4 +1,4 @@
-package com.example.noxapp.listing
+package com.example.noxapp.listing.detail
 
 import androidx.test.core.app.ActivityScenario
 import androidx.test.espresso.Espresso.onView
@@ -12,8 +12,8 @@ import androidx.test.espresso.matcher.ViewMatchers.withId
 import androidx.test.espresso.matcher.ViewMatchers.withText
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.example.noxapp.R
-import com.example.noxapp.listing.Listing
-import com.example.noxapp.listing.ItemDetailDialog
+import com.example.noxapp.listing.data.Listing
+import com.example.noxapp.listing.detail.ItemDetailDialog
 import com.example.noxapp.map.MapActivity
 import org.hamcrest.Matchers.containsString
 import org.junit.Test

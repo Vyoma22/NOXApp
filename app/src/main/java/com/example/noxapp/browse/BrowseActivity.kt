@@ -34,11 +34,11 @@ import com.example.noxapp.core.openTab
 import com.example.noxapp.core.wireSearchBox
 import com.example.noxapp.core.wireTabBar
 import com.example.noxapp.listing.BrowseFilters
-import com.example.noxapp.listing.CampusLocations
-import com.example.noxapp.listing.ItemDetailDialog
-import com.example.noxapp.listing.Listing
+import com.example.noxapp.listing.data.CampusLocations
+import com.example.noxapp.listing.detail.ItemDetailDialog
+import com.example.noxapp.listing.data.Listing
 import com.example.noxapp.listing.ListingFilters
-import com.example.noxapp.listing.ListingRepo
+import com.example.noxapp.listing.data.ListingRepo
 import com.example.noxapp.listing.PriceRange
 import com.example.noxapp.listing.SortOption
 import com.example.noxapp.listing.adapters.ListingAdapter

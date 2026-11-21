@@ -1,6 +1,6 @@
-package com.example.noxapp.listing
+package com.example.noxapp.listing.data
 
-import com.example.noxapp.listing.Listing
+import com.example.noxapp.listing.data.Listing
 
 object CampusLocations {
     val ONTARIO_TECH: Pair<Double, Double> = 43.9483414 to -78.8982025

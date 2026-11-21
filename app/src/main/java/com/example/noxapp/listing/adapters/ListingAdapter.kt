@@ -12,10 +12,10 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.example.noxapp.R
 import com.example.noxapp.core.dp
-import com.example.noxapp.listing.Listing
-import com.example.noxapp.listing.ListingSignals
-import com.example.noxapp.listing.MediaHelper
-import com.example.noxapp.listing.formatPrice
+import com.example.noxapp.listing.data.Listing
+import com.example.noxapp.listing.data.ListingSignals
+import com.example.noxapp.listing.media.MediaHelper
+import com.example.noxapp.listing.data.formatPrice
 import com.google.android.material.card.MaterialCardView
 
 class ListingAdapter(

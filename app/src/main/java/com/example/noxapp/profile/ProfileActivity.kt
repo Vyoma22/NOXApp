@@ -20,9 +20,9 @@ import com.example.noxapp.core.SaveToggle
 import com.example.noxapp.core.applyEdgeToEdgeInsets
 import com.example.noxapp.core.checkAccessOnStart
 import com.example.noxapp.core.wireTabBar
-import com.example.noxapp.listing.ItemDetailDialog
-import com.example.noxapp.listing.Listing
-import com.example.noxapp.listing.ListingRepo
+import com.example.noxapp.listing.detail.ItemDetailDialog
+import com.example.noxapp.listing.data.Listing
+import com.example.noxapp.listing.data.ListingRepo
 import com.example.noxapp.listing.adapters.ListingAdapter
 import com.example.noxapp.settings.SettingsActivity
 import com.google.firebase.auth.FirebaseAuth

@@ -8,7 +8,7 @@ import android.widget.TextView
 import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.RecyclerView
 import com.example.noxapp.R
-import com.example.noxapp.listing.CategoryCatalog
+import com.example.noxapp.listing.data.CategoryCatalog
 import com.example.noxapp.core.dp
 
 class PillChipAdapter(

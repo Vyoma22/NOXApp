@@ -23,9 +23,9 @@ import com.example.noxapp.R
 import com.example.noxapp.chat.adapters.ChatMessage
 import com.example.noxapp.chat.adapters.ChatMessageAdapter
 import com.example.noxapp.core.checkAccessOnStart
-import com.example.noxapp.listing.ItemDetailDialog
-import com.example.noxapp.listing.Listing
-import com.example.noxapp.listing.ListingRepo
+import com.example.noxapp.listing.detail.ItemDetailDialog
+import com.example.noxapp.listing.data.Listing
+import com.example.noxapp.listing.data.ListingRepo
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.ListenerRegistration
 import kotlinx.coroutines.Job

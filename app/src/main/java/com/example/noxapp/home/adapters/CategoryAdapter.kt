@@ -9,7 +9,7 @@ import android.widget.TextView
 import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.RecyclerView
 import com.example.noxapp.R
-import com.example.noxapp.listing.CategoryItem
+import com.example.noxapp.listing.data.CategoryItem
 import com.google.android.material.card.MaterialCardView
 
 class CategoryAdapter(

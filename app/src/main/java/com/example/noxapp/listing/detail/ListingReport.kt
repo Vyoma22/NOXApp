@@ -1,7 +1,7 @@
-package com.example.noxapp.listing
+package com.example.noxapp.listing.detail
 
-import com.example.noxapp.listing.Listing
-import com.example.noxapp.listing.formatPrice
+import com.example.noxapp.listing.data.Listing
+import com.example.noxapp.listing.data.formatPrice
 
 /**
  * Builds the pre-filled email a buyer sends when reporting a listing.

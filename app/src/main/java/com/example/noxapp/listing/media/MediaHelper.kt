@@ -1,4 +1,4 @@
-package com.example.noxapp.listing
+package com.example.noxapp.listing.media
 
 import android.app.Dialog
 import android.content.Context

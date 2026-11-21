@@ -1,4 +1,4 @@
-package com.example.noxapp.listing
+package com.example.noxapp.listing.media
 
 import android.app.Activity
 import android.app.Dialog
@@ -11,8 +11,8 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.example.noxapp.R
 import com.example.noxapp.core.onPageSnapped
-import com.example.noxapp.listing.adapters.MediaPagerAdapter
-import com.example.noxapp.listing.adapters.MediaThumbAdapter
+import com.example.noxapp.listing.media.adapters.MediaPagerAdapter
+import com.example.noxapp.listing.media.adapters.MediaThumbAdapter
 
 class MediaGallery(
     private val activity: Activity,

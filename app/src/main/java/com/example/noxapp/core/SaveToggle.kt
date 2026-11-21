@@ -2,8 +2,8 @@ package com.example.noxapp.core
 
 import android.app.Activity
 import com.example.noxapp.R
-import com.example.noxapp.listing.ListingRepo
-import com.example.noxapp.listing.Listing
+import com.example.noxapp.listing.data.ListingRepo
+import com.example.noxapp.listing.data.Listing
 import com.google.android.material.snackbar.Snackbar
 import com.google.firebase.auth.FirebaseAuth
 

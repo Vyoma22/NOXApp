@@ -81,7 +81,7 @@
             android:windowSoftInputMode="adjustResize" />
         <!-- Fullscreen viewer for listing photos, opened from the item detail sheet. -->
         <activity
-            android:name=".listing.MediaViewerActivity"
+            android:name=".listing.media.MediaViewerActivity"
             android:exported="false"
             android:theme="@style/Theme.NOXApp.MediaViewer" />
         <!-- Camera capture writes into the app cache; without this provider launchCamera throws. -->
