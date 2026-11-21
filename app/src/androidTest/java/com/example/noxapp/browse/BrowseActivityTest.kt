@@ -23,6 +23,9 @@ import org.junit.runner.RunWith
 /** View-only tests deliberately never launch activities, authenticate, or access Firestore. */
 @RunWith(AndroidJUnit4::class)
 class BrowseActivityTest {
+    // Inflates the real Browse layout on the main thread (view work is not thread-safe) and
+    // measures it at a fixed 320x640dp phone-sized viewport, so overflow and touch-target
+    // assertions are deterministic on any device instead of depending on its screen size.
     private fun withLayout(configure: (View) -> Unit = {}, check: (View) -> Unit) {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         instrumentation.runOnMainSync {

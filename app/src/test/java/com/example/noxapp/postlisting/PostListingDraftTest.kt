@@ -24,9 +24,10 @@ import org.robolectric.annotation.Config
  * The post form survives rotation.
  *
  * Picked photos, the camera's temp file and a map pin are not views, so they only live in the
- * activity's fields. These tests drive the real save and restore path and then read the form the
- * student would see, rather than the fields themselves.
+ * activity's fields. These tests drive the real save and restore path and check the recreated
+ * form through its views where they exist, using reflection for state that has no view.
  */
+// Pinned because Robolectric 4.14.1 ships no system image for this project's targetSdk.
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [28], application = Application::class)
 class PostListingDraftTest {
@@ -105,6 +106,9 @@ class PostListingDraftTest {
         return Robolectric.buildActivity(PostListingActivity::class.java).create(state).get()
     }
 
+    // Reflection stands in for the system photo picker and the map pin flow, which cannot run
+    // under Robolectric: it seeds the private draft fields directly so the save/restore path
+    // can be exercised without launching external apps.
     private fun addPhotos(form: PostListingActivity, vararg photos: Uri) {
         @Suppress("UNCHECKED_CAST")
         val picked = getField(form, "pickedImages") as MutableList<Uri>

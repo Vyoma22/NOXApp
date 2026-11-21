@@ -6,6 +6,12 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
+/**
+ * The badge decisions shown on listing cards and the detail sheet: "popular" once a listing
+ * reaches the view threshold, a price-drop pill only for a real whole-dollar cut, and the
+ * buyer's optimistically bumped view count. Pure Kotlin, so the product rules are pinned on
+ * the JVM while the UI keeps the formatting.
+ */
 class ListingSignalsTest {
 
     private fun listing(
@@ -27,6 +33,8 @@ class ListingSignalsTest {
     fun listingAtOrAboveTheThresholdIsPopular() {
         assertTrue(ListingSignals.isPopular(views(ListingSignals.POPULAR_VIEW_THRESHOLD)))
         assertTrue(ListingSignals.isPopular(views(ListingSignals.POPULAR_VIEW_THRESHOLD + 1)))
+        // The literal pins the product decision itself: moving the badge threshold must be
+        // a deliberate change, not a silent side effect of editing the constant.
         assertEquals(10L, ListingSignals.POPULAR_VIEW_THRESHOLD)
     }
 
@@ -82,6 +90,8 @@ class ListingSignalsTest {
 
     @Test
     fun ownerSeesStoredCountAndBuyerSeesTheOptimisticBump() {
+        // The buyer's own open is counted immediately, before the Firestore write lands, so
+        // the number moves with the tap; the owner's visits are not social proof.
         assertEquals(7L, ListingSignals.displayedViewCount(views(7), isOwner = true))
         assertEquals(8L, ListingSignals.displayedViewCount(views(7), isOwner = false))
         assertEquals(0L, ListingSignals.displayedViewCount(views(0), isOwner = true))

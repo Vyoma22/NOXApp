@@ -4,6 +4,12 @@ import com.example.noxapp.profile.UserProfile
 import org.junit.Assert.assertFalse
 import org.junit.Test
 
+/**
+ * Guards the removal of the saved pickup-preference feature: the repo must not regrow write
+ * paths for a preference nothing reads anymore, and the profile model must not carry its
+ * fields. Reflection is the point here: the assertions are about members being absent, and
+ * absent members cannot be referenced at compile time.
+ */
 class PickupPreferenceRemovalTest {
     @Test
     fun listingRepoDoesNotExposePreferenceWrites() {

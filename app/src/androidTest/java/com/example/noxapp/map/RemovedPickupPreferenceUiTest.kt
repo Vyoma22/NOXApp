@@ -9,6 +9,10 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
+/**
+ * Guards the removal of the "save pickup preference" action from the map screen: the button
+ * must stay gone so students cannot store a preference that nothing reads anymore.
+ */
 @RunWith(AndroidJUnit4::class)
 class RemovedPickupPreferenceUiTest {
     @Test
@@ -21,6 +25,8 @@ class RemovedPickupPreferenceUiTest {
 
         ActivityScenario.launch<MapActivity>(intent).use { scenario ->
             scenario.onActivity { activity ->
+                // The id no longer exists in R, so it cannot be referenced at compile time:
+                // look it up by name at runtime, where 0 means the resource is absent.
                 val actionId = activity.resources.getIdentifier("savePreferenceButton", "id", activity.packageName)
                 assertTrue("savePreferenceButton must be removed", actionId == 0)
             }

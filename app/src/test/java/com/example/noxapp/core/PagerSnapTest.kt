@@ -19,10 +19,19 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import java.time.Duration
 
+/**
+ * The snapped-pager behaviour shared by the detail sheet's photo gallery and the fullscreen
+ * viewer: onPageSnapped must install a PagerSnapHelper and report the page the scroll settles
+ * on. Robolectric runs a real layout and smooth scroller so the settle callback is exercised,
+ * not just the wiring.
+ */
+// Pinned because Robolectric 4.14.1 ships no system image for this project's targetSdk.
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [28], application = Application::class)
 class PagerSnapTest {
 
+    // Minimal stand-in for the photo pages: fixed-size TextViews give the snap helper
+    // deterministic page widths without loading any images.
     private class PageAdapter(private val count: Int) : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
         override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder {
             val page = TextView(parent.context)
@@ -59,6 +68,8 @@ class PagerSnapTest {
 
         recycler.onPageSnapped(manager) { }
 
+        // attachToRecyclerView registers the helper as the RecyclerView's OnFlingListener,
+        // so that field is the observable proof the pager wiring happened.
         assertTrue(recycler.onFlingListener is PagerSnapHelper)
     }
 

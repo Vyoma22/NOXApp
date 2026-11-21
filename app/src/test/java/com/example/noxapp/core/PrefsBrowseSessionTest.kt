@@ -13,6 +13,12 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
+/**
+ * The Browse tab's saved search: filters and the category-row expansion persist in
+ * SharedPreferences per account, so returning to Browse restores the student's last search.
+ * The session must stay isolated per user (another account starts clean), signed-out users
+ * store nothing, and clearing removes every field rather than leaving stray filters behind.
+ */
 // Pinned because Robolectric 4.14.1 ships no system image for this project's targetSdk.
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [28])

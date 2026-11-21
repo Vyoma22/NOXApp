@@ -7,6 +7,12 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
+/**
+ * The radius filter's distance math. distanceKm wraps Android's Location.distanceBetween,
+ * the same WGS84 calculation the map draws its radius circle with, so the filter and the
+ * circle always agree. Robolectric is needed for that platform call; the known geodesic
+ * values at the equator pin the formula itself.
+ */
 // Pinned because Robolectric 4.14.1 ships no system image for this project's targetSdk.
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [28])

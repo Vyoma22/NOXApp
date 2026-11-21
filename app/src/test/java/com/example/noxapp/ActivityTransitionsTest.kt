@@ -12,6 +12,13 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
+/**
+ * The app's navigation feel: every activity theme disables the open/close transition
+ * animations so hopping between screens is instant, while bottom sheets keep their own
+ * slide-in motion. Theme attributes are read through a ContextThemeWrapper, so no activity
+ * ever has to be launched to check them.
+ */
+// Pinned because Robolectric 4.14.1 ships no system image for this project's targetSdk.
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [28], application = Application::class)
 class ActivityTransitionsTest {
@@ -20,6 +27,8 @@ class ActivityTransitionsTest {
         assertInstantActivityTransitions()
     }
 
+    // Dark mode resolves resources from the night qualifier, which could override the
+    // animation attributes, so the same checks run again under that configuration.
     @Test
     @Config(qualifiers = "night")
     fun darkModeKeepsActivityTransitionsInstant() {

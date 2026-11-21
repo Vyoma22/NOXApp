@@ -9,10 +9,19 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
+/**
+ * The single filter-and-sort pipeline behind Browse results: query, category, price band,
+ * condition and map radius must all intersect (AND), and apply() returns a new sorted list
+ * without reordering the caller's feed. Distance filtering uses the platform's
+ * Location.distanceBetween via Robolectric and falls back to campus coordinates for listings
+ * that predate stored pins.
+ */
 // Pinned because Robolectric 4.14.1 ships no system image for this project's targetSdk.
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [28])
 class ListingFiltersTest {
+    // One known-good listing; each test copies it with a single attribute changed, so a
+    // failure isolates one filter dimension instead of a combination.
     private val book = Listing(
         id = "book",
         title = "Calculus Textbook",
@@ -200,6 +209,8 @@ class ListingFiltersTest {
 
     @Test
     fun zeroCenterCoordinatesStillApplyDistanceFilter() {
+        // (0, 0) is a real point on the equator, not "unset": only null disables the filter,
+        // so a falsy-zero check here would silently drop the radius restriction.
         assertFalse(ListingFilters.matches(book, BrowseFilters(
             centerLat = 0.0,
             centerLng = 0.0,

@@ -5,6 +5,13 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
+/**
+ * Browse's price brackets. The paid bands are half-open ([min, max)) so every price lands in
+ * exactly one band with no gap or double match at the boundaries. FREE is a zero-width band
+ * that catches zero and negative prices, which is why free items also appear under "Under $25".
+ * Math.nextDown probes the neighbouring Double, exposing off-by-one boundary bugs that
+ * ordinary test values like 24.99 would miss.
+ */
 class PriceRangeTest {
     @Test
     fun freeIsTheFirstEntryAndUsesAZeroWidthBand() {

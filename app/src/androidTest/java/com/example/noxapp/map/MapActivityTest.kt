@@ -27,8 +27,16 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
+/**
+ * The map screen's contract with Browse: the chosen area travels back as an activity result.
+ * Back alone returns no selection, "Search this area" returns the current centre and radius,
+ * and tab navigation hands the area back before leaving. launchActivityForResult captures
+ * exactly the result Browse consumes, and the layout tests keep the controls reachable.
+ */
 @RunWith(AndroidJUnit4::class)
 class MapActivityTest {
+    // Seeding a known campus centre and radius keeps the assertions independent of the
+    // device's location and of whatever Browse last stored.
     private fun mapIntent() = Intent(ApplicationProvider.getApplicationContext(), MapActivity::class.java)
         .putExtra(MapActivity.EXTRA_CENTER_LAT, 43.9483414)
         .putExtra(MapActivity.EXTRA_CENTER_LNG, -78.8982025)
@@ -38,6 +46,8 @@ class MapActivityTest {
     fun untouchedBackReturnsNoSelection() {
         ActivityScenario.launchActivityForResult<MapActivity>(mapIntent()).use { scenario ->
             onView(withId(R.id.radiusLabel)).check(matches(withText("Radius: 3.5 km")))
+            // Back finishes the map, so use pressBackUnconditionally: plain pressBack would
+            // fail its "activity still running" check on a screen that is meant to close.
             pressBackUnconditionally()
             assertEquals(Activity.RESULT_OK, scenario.result.resultCode)
             assertFalse(scenario.result.resultData.getBooleanExtra(MapActivity.EXTRA_HAS_SELECTION, true))
@@ -74,6 +84,8 @@ class MapActivityTest {
     @Test
     fun keyboardSliderSelectionSurvivesRecreation() {
         ActivityScenario.launchActivityForResult<MapActivity>(mapIntent()).use { scenario ->
+            // DPAD key events only reach the focused view, and the slider is not focusable in
+            // touch mode by default, so focus it explicitly before pressing a key.
             scenario.onActivity {
                 it.findViewById<View>(R.id.radiusSlider).apply {
                     isFocusableInTouchMode = true
@@ -92,6 +104,7 @@ class MapActivityTest {
     @Test
     fun radiusChangeAloneDoesNotApplyBrowseFilter() {
         ActivityScenario.launchActivityForResult<MapActivity>(mapIntent()).use { scenario ->
+            // Same focus setup as the keyboard test above: key events need a focused slider.
             scenario.onActivity {
                 it.findViewById<View>(R.id.radiusSlider).apply {
                     isFocusableInTouchMode = true
@@ -168,6 +181,8 @@ class MapActivityTest {
                     val map = it.findViewById<View>(R.id.campusMap)
                     val pin = it.findViewById<View>(R.id.mapCenterPin)
                     assertEquals(map.x + map.width / 2f, pin.x + pin.width / 2f, 1f)
+                    // The pin's tip (its bottom edge), not its middle, marks the targeted
+                    // point, so the tip is what must sit on the viewport centre.
                     assertEquals(map.y + map.height / 2f, pin.y + pin.height, 1f)
                     assertFalse("The pin must not intercept map gestures", pin.isClickable)
                 }

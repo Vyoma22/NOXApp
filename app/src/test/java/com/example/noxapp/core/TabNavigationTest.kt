@@ -36,6 +36,7 @@ import org.robolectric.annotation.Config
  * The conversation screen is built for real, with no intent extras: that is its preview mode, so
  * onCreate touches no Firebase and only create() is dispatched, never the onStart access gate.
  */
+// Pinned because Robolectric 4.14.1 ships no system image for this project's targetSdk.
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [28], application = Application::class)
 class TabNavigationTest {
@@ -212,6 +213,8 @@ class TabNavigationTest {
     }
 
     private fun installBar(screen: ComponentActivity): BottomNavigationView {
+        // The Material bar resolves its colours and text appearances from the app theme,
+        // which a bare ComponentActivity context does not carry.
         val bar = BottomNavigationView(ContextThemeWrapper(screen, R.style.Theme_NOXApp))
         bar.id = R.id.bottomNavBar
         bar.inflateMenu(R.menu.bottom_navigation)

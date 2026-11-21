@@ -16,10 +16,18 @@ import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
+/**
+ * The search-box wiring shared by Browse and the seller profile: wireSearchBox seeds a
+ * restored query, keeps the clear button in step with the text, and reports every change
+ * to the screen's filter callback.
+ */
+// Pinned because Robolectric 4.14.1 ships no system image for this project's targetSdk.
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [28], application = Application::class)
 class SearchBoxTest {
 
+    // A bare activity holding two views with the production ids is all the extension needs:
+    // it works purely through findViewById, so no screen layout or Firebase is involved.
     private fun screen(): Activity {
         val activity = Robolectric.buildActivity(Activity::class.java).create().visible().get()
         val root = LinearLayout(activity)
@@ -43,6 +51,8 @@ class SearchBoxTest {
         val search = activity.findViewById<EditText>(R.id.browseSearch)
         assertEquals("calculus", search.text.toString())
         assertTrue(activity.findViewById<ImageButton>(R.id.browseSearchClear).isVisible)
+        // Seeding a restored query must not fire the callback, or the screen would run its
+        // filter pass a second time on top of the one that loaded the saved session.
         assertTrue(changes.isEmpty())
     }
 

@@ -5,8 +5,16 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
+/**
+ * Edit-mode mapping of a stored pickup label onto the post form's location spinner.
+ *
+ * The spinner lists the campus buildings plus one trailing custom/pinned entry at index
+ * buildings.size. A stored label that is blank or unknown must land on that custom entry,
+ * never silently on the first building, or editing a listing would rewrite its pickup spot.
+ */
 class PickupLocationSelectionTest {
 
+    // Stand-in for the campus building entries the real spinner is built from.
     private val buildings = listOf("Ontario Tech (North Campus)", "ACE", "Library")
 
     @Test fun matchesBuildingNameIgnoringCaseAndSpaces() {

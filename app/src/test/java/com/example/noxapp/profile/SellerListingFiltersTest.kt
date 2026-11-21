@@ -6,6 +6,12 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
+/**
+ * The read-only seller profile's list pipeline: one Firestore load is split into the
+ * Available and Sold tabs with partition, then narrowed by the search box and category
+ * spinner. A blank seller id must match nothing, so a signed-out or broken profile can never
+ * display another student's listings.
+ */
 class SellerListingFiltersTest {
 
     private val sellerId = "seller-1"

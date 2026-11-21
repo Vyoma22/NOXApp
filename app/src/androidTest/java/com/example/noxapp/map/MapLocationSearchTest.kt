@@ -30,6 +30,12 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
+/**
+ * The map's place search, exercised against the device's real Geocoder (so these tests need
+ * network and a geocoding backend). Pins the contract that searching or picking a result only
+ * moves the map: the browse area changes solely when "Search this area" is pressed, and a
+ * blank or unmatched query leaves the original area untouched.
+ */
 @RunWith(AndroidJUnit4::class)
 class MapLocationSearchTest {
     private fun mapIntent() = Intent(ApplicationProvider.getApplicationContext(), MapActivity::class.java)
@@ -77,6 +83,8 @@ class MapLocationSearchTest {
 
             val result = scenario.result.resultData
             assertTrue(result.getBooleanExtra(MapActivity.EXTRA_HAS_SELECTION, false))
+            // The geocoder's exact coordinates for a landmark vary by device and backend, so
+            // assert within roughly 2km of Parliament Hill rather than on fixed values.
             assertEquals(45.424, result.getDoubleExtra(MapActivity.EXTRA_CENTER_LAT, 0.0), 0.02)
             assertEquals(-75.699, result.getDoubleExtra(MapActivity.EXTRA_CENTER_LNG, 0.0), 0.02)
             assertEquals(3.5, result.getDoubleExtra(MapActivity.EXTRA_RADIUS_KM, 0.0), 0.0)
@@ -109,6 +117,9 @@ class MapLocationSearchTest {
         }
     }
 
+    // The geocoder callback is not tracked by Espresso's idling resources, so poll the view
+    // hierarchy until the expected view appears (30s cap for a slow network). The final check
+    // outside the loop lets a timeout fail with a normal Espresso diagnostic.
     private fun waitFor(matcher: Matcher<View>) {
         val deadline = SystemClock.uptimeMillis() + 30_000
         while (SystemClock.uptimeMillis() < deadline) {

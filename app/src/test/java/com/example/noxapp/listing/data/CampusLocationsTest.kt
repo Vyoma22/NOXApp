@@ -3,6 +3,13 @@ package com.example.noxapp.listing.data
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
+/**
+ * Coordinate fallback for listings written before map pins existed: their Firestore documents
+ * have no latitude/longitude, so the model defaults them to zero. resolve() turns those zeros
+ * into campus coordinates chosen by the pickup label, keeping old listings inside radius
+ * searches and on the map. A stored non-zero pin always wins, and a single zero coordinate
+ * counts as missing because (0, lng) or (lat, 0) is ocean, not a campus.
+ */
 class CampusLocationsTest {
     @Test
     fun listingCoordinatesDefaultToZeroForExistingDocuments() {

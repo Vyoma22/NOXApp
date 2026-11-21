@@ -6,6 +6,12 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 import java.util.Date
 
+/**
+ * Normalising createdAt to epoch milliseconds for newest-first sorting. New documents carry a
+ * Firestore Timestamp, but legacy documents stored plain numbers or Dates, so every shape must
+ * convert to the same millis. Garbage returns null (never 0) so the caller can fall back to
+ * "now" instead of sorting the listing to the bottom of the feed.
+ */
 class ListingTimestampsTest {
 
     @Test fun convertsFirestoreServerTimestamp() {

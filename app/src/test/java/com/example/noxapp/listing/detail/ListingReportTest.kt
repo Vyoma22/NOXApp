@@ -5,6 +5,12 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
+/**
+ * The report-a-listing email: the subject and body must carry the listing id and seller id so
+ * the support inbox can identify and act on the report, and a missing seller must still produce
+ * a complete, readable email. Production injects the format strings from strings.xml; this
+ * suite mirrors them so the formatting rules stay JVM-testable without Android resources.
+ */
 class ListingReportTest {
 
     // Mirrors listing_report_subject_format and listing_report_body_format in strings.xml.

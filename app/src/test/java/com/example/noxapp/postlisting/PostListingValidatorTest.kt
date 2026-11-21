@@ -5,8 +5,17 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
+/**
+ * The required-field rules that keep incomplete listings out of Firestore.
+ *
+ * Validation returns one error per failing field, in the order the fields appear on screen,
+ * so the activity can highlight every problem at once instead of one per submit. Zero is a
+ * valid price (giveaways are allowed) while blank, negative and unparseable prices are not.
+ */
 class PostListingValidatorTest {
 
+    // A known-good form: each test breaks exactly one field via copy(), so a failure points
+    // at a single rule rather than a combination of them.
     private fun validInput() = PostListingValidator.Input(
         hasMedia = true,
         title = "Desk chair",

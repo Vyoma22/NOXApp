@@ -6,6 +6,13 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
+/**
+ * The sign-up gate that keeps the marketplace student-only.
+ *
+ * Only the two partner schools' student domains (ontariotechu.net and dcmail.ca) may register,
+ * and the matched domain doubles as the school name stored on the profile. Staff domains and
+ * lookalike domains must be rejected, otherwise anyone could pose as a campus student.
+ */
 class EmailValidatorTest {
 
     @Test fun acceptsOntarioTechStudent() =
@@ -27,6 +34,7 @@ class EmailValidatorTest {
         assertNull(EmailValidator.schoolFor("@dcmail.ca"))
     }
 
+    // "Both" means the two allowed student domains, one per partner school.
     @Test fun acceptsBoth() {
         assertTrue(EmailValidator.isAllowed("a@ontariotechu.net"))
         assertTrue(EmailValidator.isAllowed("b@dcmail.ca"))

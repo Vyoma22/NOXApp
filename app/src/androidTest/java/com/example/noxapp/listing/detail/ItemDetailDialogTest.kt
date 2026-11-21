@@ -18,6 +18,13 @@ import org.hamcrest.Matchers.containsString
 import org.junit.Test
 import org.junit.runner.RunWith
 
+/**
+ * The shared listing detail sheet (opened from Browse and the map): it must render every
+ * listing field, page through multi-photo galleries, and hide the paging controls for a
+ * single photo. A dialog needs a real activity window, so MapActivity acts as the host;
+ * every assertion is scoped to the dialog root with isDialog(), keeping the host's own
+ * content out of the matchers.
+ */
 @RunWith(AndroidJUnit4::class)
 class ItemDetailDialogTest {
     @Test

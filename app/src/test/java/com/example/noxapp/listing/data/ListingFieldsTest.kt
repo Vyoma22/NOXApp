@@ -114,6 +114,8 @@ class ListingFieldsTest {
         assertEquals("seller-1", listing.sellerId)
     }
 
+    // Firestore hands back Long for whole numbers and Double for fractional ones, so the
+    // parser must accept any Number rather than casting to a single concrete type.
     @Test fun integersAndFloatsBothReadAsNumbers() {
         val whole = ListingFields.toListing(
             "listing-1",
