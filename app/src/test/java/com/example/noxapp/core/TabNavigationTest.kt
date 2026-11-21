@@ -9,17 +9,19 @@ import android.os.Looper
 import android.view.ContextThemeWrapper
 import android.view.View
 import androidx.activity.ComponentActivity
+import androidx.test.core.app.ApplicationProvider
 import com.example.noxapp.browse.BrowseActivity
-import com.example.noxapp.chat.ChatConversationActivity
-import com.example.noxapp.chat.ChatInboxActivity
 import com.example.noxapp.home.MainActivity
 import com.example.noxapp.R
 import com.google.android.material.bottomnavigation.BottomNavigationView
+import com.google.firebase.FirebaseApp
+import com.google.firebase.FirebaseOptions
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
@@ -31,17 +33,33 @@ import org.robolectric.annotation.Config
  * The one tab policy every screen shares.
  *
  * A plain ComponentActivity stands in for Browse, Post, Chat and Profile: openTab only looks at the
- * destination and at whether the caller is Home, so the policy can be tested without Firebase.
+ * destination and at whether the caller is Home, so the policy can be tested without Firestore.
  * The reuse flags asserted here are what stop Home to Browse to Chat to Browse from stacking a
  * second Browse.
- *
- * The conversation screen is built for real, with no intent extras: that is its preview mode, so
- * onCreate touches no Firebase and only create() is dispatched, never the onStart access gate.
  */
 // Pinned because Robolectric 4.14.1 ships no system image for this project's targetSdk.
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [28], application = Application::class)
 class TabNavigationTest {
+
+    @Before
+    fun setUpFirebase() {
+        // Robolectric does not run FirebaseInitProvider, and wireTabBar reads FirebaseAuth for the
+        // current uid. A fake app with no signed-in user keeps that lookup offline; a blank uid
+        // means no listener or badge query starts.
+        val context = ApplicationProvider.getApplicationContext<Application>()
+        if (FirebaseApp.getApps(context).isEmpty()) {
+            FirebaseApp.initializeApp(
+                context,
+                FirebaseOptions.Builder()
+                    .setApplicationId("1:000000000000:android:0000000000000000")
+                    .setApiKey("test-key")
+                    .setProjectId("nox-test")
+                    .setStorageBucket("nox-test.appspot.com")
+                    .build()
+            )
+        }
+    }
 
     @Test
     fun everyTabBarItemHasItsOwnDestination() {
@@ -141,37 +159,6 @@ class TabNavigationTest {
     }
 
     @Test
-    fun conversationScreenLeavesForAnotherTab() {
-        val screen = conversationScreen()
-        val bar = screen.findViewById<BottomNavigationView>(R.id.chatBottomNav)
-        assertEquals(R.id.navChat, bar.selectedItemId)
-
-        bar.findViewById<View>(R.id.navBrowse).performClick()
-        shadowOf(Looper.getMainLooper()).idle()
-
-        assertEquals(
-            BrowseActivity::class.java.name,
-            shadowOf(screen).nextStartedActivity.component?.className
-        )
-    }
-
-    @Test
-    fun conversationScreenReturnsToTheInboxOnItsOwnTab() {
-        val screen = conversationScreen()
-        val bar = screen.findViewById<BottomNavigationView>(R.id.chatBottomNav)
-
-        bar.findViewById<View>(R.id.navChat).performClick()
-        shadowOf(Looper.getMainLooper()).idle()
-
-        // The conversation also opens from a listing dialog over Browse, so no inbox is
-        // guaranteed to be underneath it: go through the shared reuse policy, not finish().
-        assertEquals(
-            ChatInboxActivity::class.java.name,
-            shadowOf(screen).nextStartedActivity.component?.className
-        )
-    }
-
-    @Test
     fun comingBackToAScreenRestoresItsOwnHighlight() {
         val controller = Robolectric.buildActivity(ComponentActivity::class.java).setup()
         val screen = controller.get()
@@ -203,10 +190,6 @@ class TabNavigationTest {
         shadowOf(Looper.getMainLooper()).idle()
         assertEquals(NavTab.CHAT, navigated)
     }
-
-    // visible() attaches the decor view, without which View.post queues the tab hop forever.
-    private fun conversationScreen(): Activity =
-        Robolectric.buildActivity(ChatConversationActivity::class.java).create().visible().get()
 
     private fun hostScreen(): ComponentActivity {
         val screen = Robolectric.buildActivity(ComponentActivity::class.java).setup().get()

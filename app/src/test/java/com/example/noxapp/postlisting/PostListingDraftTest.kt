@@ -113,7 +113,7 @@ class PostListingDraftTest {
     // can be exercised without launching external apps.
     private fun addPhotos(form: PostListingActivity, vararg photos: Uri) {
         @Suppress("UNCHECKED_CAST")
-        val picked = getField(form, "pickedImages") as MutableList<Uri>
+        val picked = getField(form, "pickedMedia") as MutableList<Uri>
         picked.addAll(photos)
     }
 

@@ -46,12 +46,12 @@ import com.google.firebase.auth.FirebaseAuth
  * message/report. Stateless on purpose, so every feed opens the exact same sheet.
  */
 object ItemDetailDialog {
-    /** Shows the sheet; [onListingChanged] lets the host refresh its feed after a delete. */
+    /** Shows the sheet and returns it; [onListingChanged] lets the host refresh its feed after a delete. */
     fun show(
         activity: Activity,
         listing: Listing,
         onListingChanged: (() -> Unit)? = null
-    ) {
+    ): BottomSheetDialog {
         val dialog = BottomSheetDialog(activity)
         dialog.setContentView(R.layout.dialog_item_details)
         dialog.setCanceledOnTouchOutside(true)
@@ -184,6 +184,7 @@ object ItemDetailDialog {
 
         bindSeller(activity, dialog, listing)
         dialog.show()
+        return dialog
     }
 
     private fun sendListingReport(activity: Activity, listing: Listing) {
