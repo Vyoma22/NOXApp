@@ -2,6 +2,12 @@ package com.example.noxapp.profile
 
 import com.google.firebase.Timestamp
 
+/**
+ * The signed-in student's private account document, `users/{uid}`, readable only by its owner.
+ * Every field has a default so Firestore deserialization gets the no-argument constructor it
+ * requires; [uid] is a var because it is filled from the document id after reading, not stored
+ * as a field. See [SellerProfile] for the public projection other students may read.
+ */
 data class UserProfile(
     var uid: String = "",
     val displayName: String? = null,
@@ -9,8 +15,11 @@ data class UserProfile(
     val school: String? = null,
     val gradMonth: Long? = null,
     val gradYear: Long? = null,
+    // Set at sign-up to the first day of the month after graduation (see GradDate); the shared
+    // access gate re-checks it when the Firestore-backed screens start.
     val accessExpiresAt: Timestamp? = null,
     val createdAt: Timestamp? = null,
+    // Private to the owner: the ids this student hearted. Never copied into SellerProfile.
     val savedItemIds: List<String> = emptyList(),
     // A missing count means the seller has no ratings yet.
     val rating: Double = 0.0,

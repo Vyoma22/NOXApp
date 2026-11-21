@@ -28,6 +28,12 @@ import com.example.noxapp.settings.SettingsActivity
 import com.google.firebase.auth.FirebaseAuth
 import kotlinx.coroutines.Job
 
+/**
+ * The signed-in student's own profile: identity header, stats and three grids (My listings,
+ * Saved, Sold). It reads the private `users/{uid}` document, so unlike [SellerProfileActivity]
+ * it can see the account's savedItemIds; sold listings get their own tab so the active grid
+ * only shows items still available.
+ */
 class ProfileActivity : AppCompatActivity() {
 
     private lateinit var profileAdapter: ListingAdapter
@@ -50,11 +56,14 @@ class ProfileActivity : AppCompatActivity() {
     private var listingsLoaded = false
     private var listingsError = false
 
+    // Shared optimistic save/unsave: the heart flips immediately, the Firestore write runs in
+    // the background, and a failed write calls applySavedLocally again to roll the heart back.
     private val saveToggle = SaveToggle(
         this, R.id.profileRoot, R.id.profileBottomNav,
         R.string.browse_saved, R.string.browse_unsaved, ::applySavedLocally
     )
 
+    /** The three grids: own unsold listings, hearted listings, and own sold listings. */
     private enum class Tab { MY_LISTINGS, SAVED, SOLD }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -64,6 +73,8 @@ class ProfileActivity : AppCompatActivity() {
 
         applyEdgeToEdgeInsets(R.id.profileRoot, R.id.profileBottomNav)
 
+        // The tab is saved by enum name, not ordinal, so reordering Tab cannot silently restore
+        // the wrong tab after rotation.
         savedInstanceState?.getString(STATE_TAB)?.let { saved ->
             currentTab = Tab.entries.firstOrNull { it.name == saved } ?: Tab.MY_LISTINGS
         }
@@ -83,6 +94,8 @@ class ProfileActivity : AppCompatActivity() {
 
     override fun onStart() {
         super.onStart()
+        // Re-run the access gate on every foreground entry (the account may have expired or been
+        // signed out elsewhere); cancelling first keeps two gates from racing.
         accessJob?.cancel()
         accessJob = checkAccessOnStart { loadUserProfile() }
     }
@@ -107,6 +120,8 @@ class ProfileActivity : AppCompatActivity() {
     }
 
     private fun bindImmediateAuthHeader() {
+        // FirebaseAuth already has a name locally, so show it now instead of leaving the header
+        // blank while the Firestore profile loads; the email's local part is the last resort.
         val user = FirebaseAuth.getInstance().currentUser ?: return
         val initialName = user.displayName?.takeIf { it.isNotBlank() }
             ?: user.email?.substringBefore("@").orEmpty()
@@ -131,9 +146,11 @@ class ProfileActivity : AppCompatActivity() {
     }
 
     private fun applySavedLocally(listingId: String, saved: Boolean) {
+        // Called by SaveToggle for both the optimistic flip and the rollback on a failed write.
         userSavedIds = if (saved) userSavedIds + listingId else userSavedIds - listingId
         profileAdapter.updateSavedIds(userSavedIds)
         savedCountText.text = userSavedIds.size.toString()
+        // Only the Saved tab's membership depends on the id set; other tabs just need the hearts.
         if (currentTab == Tab.SAVED) renderCurrentTab()
     }
 
@@ -169,6 +186,8 @@ class ProfileActivity : AppCompatActivity() {
             schoolText.text = "$school$gradInfo"
 
             if (profile != null) {
+                // savedItemIds lives in the private account document, which only this screen
+                // (the owner) may read; it is the source of truth for the Saved tab and hearts.
                 userSavedIds = profile.savedItemIds.toSet()
                 profileAdapter.updateSavedIds(userSavedIds)
                 savedCountText.text = userSavedIds.size.toString()
@@ -182,11 +201,15 @@ class ProfileActivity : AppCompatActivity() {
         ListingRepo.loadAllListings(
             onSuccess = { listings ->
                 if (isActivityGone()) return@loadAllListings
+                // Sort client-side: legacy documents store createdAt as a Number and newer ones
+                // as a Timestamp, and Firestore orders the two types separately, so its orderBy
+                // cannot interleave them correctly.
                 allListings = listings.sortedByDescending { it.createdAt }
                 listingsLoaded = true
                 listingsError = false
                 refreshLayout.isRefreshing = false
                 errorState.isVisible = false
+                // The header stat counts everything the student posted, sold included.
                 listingsCountText.text = allListings.count { it.sellerId == uid }.toString()
                 renderCurrentTab()
             },
@@ -240,6 +263,7 @@ class ProfileActivity : AppCompatActivity() {
 
     private fun renderCurrentTab() {
         val uid = FirebaseAuth.getInstance().currentUser?.uid.orEmpty()
+        // One loaded list feeds all three tabs: own unsold, hearted (any seller), own sold.
         val itemsToDisplay = when (currentTab) {
             Tab.MY_LISTINGS -> allListings.filter { it.sellerId == uid && !it.sold }
             Tab.SAVED -> allListings.filter { userSavedIds.contains(it.id) }
@@ -247,16 +271,21 @@ class ProfileActivity : AppCompatActivity() {
         }
 
         profileAdapter.updateList(itemsToDisplay)
+        // Only claim "empty" after a successful load, so loading or error states never show it.
         emptyNotice.isVisible = listingsLoaded && !listingsError && itemsToDisplay.isEmpty()
     }
 
     private fun setupBottomNav() {
+        // Re-tapping the current tab resets to the first sub-tab and scrolls to the top,
+        // matching the tab-bar behavior on the other main screens.
         wireTabBar(R.id.profileBottomNav, NavTab.PROFILE, onReselect = {
             selectTab(Tab.MY_LISTINGS)
             findViewById<NestedScrollView>(R.id.profileScroll)?.smoothScrollTo(0, 0)
         })
     }
 
+    // Firestore callbacks arrive asynchronously; skip them once the activity is going away so
+    // they never touch dead views.
     private fun isActivityGone(): Boolean = isDestroyed || isFinishing
 
     companion object {

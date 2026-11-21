@@ -69,9 +69,18 @@ import java.io.File
 import java.util.Locale
 import java.util.UUID
 
+/**
+ * The post form, serving both create and edit: a non-blank [EXTRA_LISTING_ID] extra switches it
+ * into edit mode, prefilling the fields and keeping the media already in Storage. Picked photos
+ * and videos stay as local Uris until submit, when they are uploaded to Firebase Storage in
+ * parallel and their download URLs are written into the Firestore listing document.
+ */
 class PostListingActivity : AppCompatActivity() {
 
+    // Newly picked local media (gallery or camera); nothing is uploaded until submit succeeds.
     private val pickedMedia: MutableList<Uri> = mutableListOf()
+    // Download URLs of media already in Storage, kept when editing so untouched files are not
+    // re-uploaded on save.
     private val existingMediaUrls: MutableList<String> = mutableListOf()
     private val storage = FirebaseStorage.getInstance()
 
@@ -95,19 +104,32 @@ class PostListingActivity : AppCompatActivity() {
     private var cameraTempUri: Uri? = null
     private var pendingCameraIsVideo = false
     private var editingListing: Listing? = null
+    // The map pin and its address label are one selection: coordinates and label are set
+    // together from the map result and cleared together when a building is chosen, so the
+    // stored label can never disagree with the stored coordinates.
     private var pickedLat: Double? = null
     private var pickedLng: Double? = null
     private var pickedLabel: String? = null
+    // True while a programmatic setSelection runs, so the spinner listener does not treat it
+    // as a user choice and wipe the pin we just restored.
     private var suppressLocationClear = false
 
+    // Spinner entries: every campus building plus one trailing custom/pinned entry, whose index
+    // is exactly the building count (the convention PickupLocationSelection relies on).
     private val locationOptions = mutableListOf<String>()
     private var customLocationIndex = 0
+    // Where to revert the spinner if the user backs out of the map without picking a pin.
     private var previousBuildingIndex = 0
+    // Non-null only while the map picker is open for a not-yet-picked custom location.
     private var pendingCustomPickRevertIndex: Int? = null
 
+    // Caps enforced in both the gallery picker and the camera result: 5 media items per listing,
+    // videos at most 5 seconds so uploads stay small on campus Wi-Fi or mobile data.
     private val maxMedia = 5
     private val maxVideoSeconds = 5
 
+    // Video capture needs RECORD_AUDIO on top of CAMERA. A permanent denial cannot be re-prompted
+    // by Android, so the dialog points to Settings instead of asking again.
     private val requestCameraPermissionsLauncher =
         registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { results ->
             if (results.values.all { it }) {
@@ -134,6 +156,9 @@ class PostListingActivity : AppCompatActivity() {
             }
         }
 
+    // The picker's limit (5) is per pick, not per listing, so re-check the remaining slots and
+    // trim. The system picker cannot enforce video duration, so over-long videos are rejected
+    // here with a toast.
     private val pickMultipleMedia =
         registerForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(5)) { uris ->
             if (uris.isEmpty()) return@registerForActivityResult
@@ -175,6 +200,8 @@ class PostListingActivity : AppCompatActivity() {
     private val mapPickerLauncher =
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
             val data = result.data
+            // A cancelled pick must not leave the spinner on the custom entry with no pin,
+            // so revert to the building that was selected before the map opened.
             if (result.resultCode != RESULT_OK || data == null ||
                 !data.getBooleanExtra(MapActivity.EXTRA_HAS_SELECTION, false)
             ) {
@@ -182,6 +209,8 @@ class PostListingActivity : AppCompatActivity() {
                 return@registerForActivityResult
             }
 
+            // Coordinates and label arrive together and are stored together; when the map has
+            // no address for the pin, the label defaults to "Pinned location".
             pickedLat = data.getDoubleExtra(MapActivity.EXTRA_CENTER_LAT, 0.0)
             pickedLng = data.getDoubleExtra(MapActivity.EXTRA_CENTER_LNG, 0.0)
             pickedLabel = data.getStringExtra(MapActivity.EXTRA_LOCATION_LABEL)
@@ -228,11 +257,16 @@ class PostListingActivity : AppCompatActivity() {
 
         restoreDraft(savedInstanceState)
 
+        // Edit mode is driven purely by the extra. On rotation (savedInstanceState != null) the
+        // draft already holds the form values, so only the listing metadata is reloaded, not
+        // the fields, and the user's unsaved edits survive.
         intent.getStringExtra(EXTRA_LISTING_ID)?.takeIf { it.isNotBlank() }
             ?.let { loadListingForEdit(it, restoreForm = savedInstanceState == null) }
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
+        // Uris and URLs are not view state, so save them as strings; the EditTexts and spinners
+        // restore their own values through Android's view hierarchy state.
         outState.putStringArrayList(STATE_PICKED_IMAGES, ArrayList(pickedMedia.map { it.toString() }))
         outState.putStringArrayList(STATE_EXISTING_IMAGES, ArrayList(existingMediaUrls))
         cameraTempUri?.let { outState.putString(STATE_CAMERA_URI, it.toString()) }
@@ -252,6 +286,8 @@ class PostListingActivity : AppCompatActivity() {
         state.getStringArrayList(STATE_EXISTING_IMAGES)?.let { existingMediaUrls.addAll(it) }
         cameraTempUri = state.getString(STATE_CAMERA_URI)?.let { Uri.parse(it) }
         pendingCameraIsVideo = state.getBoolean(STATE_PENDING_CAMERA_VIDEO, false)
+        // containsKey distinguishes "no pin" from a stored 0.0: getDouble returns 0.0 for a
+        // missing key, which would otherwise fabricate a pin at null island.
         if (state.containsKey(STATE_PICK_LAT)) pickedLat = state.getDouble(STATE_PICK_LAT)
         if (state.containsKey(STATE_PICK_LNG)) pickedLng = state.getDouble(STATE_PICK_LNG)
         pickedLabel = state.getString(STATE_PICK_LABEL)
@@ -266,6 +302,8 @@ class PostListingActivity : AppCompatActivity() {
 
     override fun onRestoreInstanceState(savedInstanceState: Bundle) {
         super.onRestoreInstanceState(savedInstanceState)
+        // Re-show inline errors after rotation only if the user already tried to submit;
+        // a fresh form must never open covered in errors.
         if (validationAttempted) {
             renderInlineErrors(PostListingValidator.validate(currentInput()))
         }
@@ -286,10 +324,14 @@ class PostListingActivity : AppCompatActivity() {
         listingLocation.adapter = locationAdapter
         listingLocation.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
             override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
+                // Ignore programmatic selections (edit-mode prefill, revert after a cancelled
+                // map pick); only real user choices may change or clear the pin.
                 if (suppressLocationClear) return
                 if (PickupLocationSelection.isCustom(position, customLocationIndex)) {
                     onCustomLocationSelected()
                 } else {
+                    // Choosing a building discards any map pin so the stored label and
+                    // coordinates never disagree.
                     previousBuildingIndex = position
                     clearPickedLocation()
                 }
@@ -314,6 +356,7 @@ class PostListingActivity : AppCompatActivity() {
     }
 
     private fun launchMapPicker() {
+        // Reopen the map on the existing pin, or on the campus center for a first pick.
         val lat = pickedLat ?: CampusLocations.ONTARIO_TECH.first
         val lng = pickedLng ?: CampusLocations.ONTARIO_TECH.second
         mapPickerLauncher.launch(
@@ -325,6 +368,8 @@ class PostListingActivity : AppCompatActivity() {
     }
 
     private fun setupInsetScrolling() {
+        // With edge-to-edge the window must not resize for the keyboard (pre-R behavior), so
+        // opt out on R+ and pad the scroll view manually instead.
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING)
         }
@@ -332,6 +377,8 @@ class PostListingActivity : AppCompatActivity() {
         val tabBar = findViewById<View>(R.id.bottomNavBar)
         val base = scroll.paddingBottom
         ViewCompat.setOnApplyWindowInsetsListener(scroll) { view, insets ->
+            // Add only the keyboard height not already covered by the tab bar, so the focused
+            // field can be scrolled above the IME without double-counting the bar.
             val covered =
                 (insets.getInsets(WindowInsetsCompat.Type.ime()).bottom - tabBar.height)
                     .coerceAtLeast(0)
@@ -377,6 +424,10 @@ class PostListingActivity : AppCompatActivity() {
     }
 
     private fun launchCamera(isVideo: Boolean) {
+        // The camera app writes into our cache file through a FileProvider content Uri; handing
+        // out a raw file:// Uri would throw FileUriExposedException on modern Android. The Uri
+        // is remembered so the result callback knows where the capture landed, even after the
+        // process is recreated while the camera app is in front.
         val directory = externalCacheDir ?: cacheDir
         val ext = if (isVideo) ".mp4" else ".jpg"
         val tempFile = File.createTempFile("captured_media_", ext, directory)
@@ -385,6 +436,8 @@ class PostListingActivity : AppCompatActivity() {
         cameraTempUri = uri
         runCatching {
             if (isVideo) {
+                // Quality 0 (low) keeps the file small; the duration limit is only a hint to
+                // the camera app, so the result is re-checked in onCameraMediaCaptured.
                 val videoIntent = Intent(MediaStore.ACTION_VIDEO_CAPTURE).apply {
                     putExtra(MediaStore.EXTRA_OUTPUT, uri)
                     putExtra(MediaStore.EXTRA_DURATION_LIMIT, maxVideoSeconds)
@@ -396,6 +449,8 @@ class PostListingActivity : AppCompatActivity() {
                 takePhotoLauncher.launch(uri)
             }
         }.onFailure {
+            // Some devices have no app that handles the capture intent; fail with a toast
+            // instead of an ActivityNotFoundException crash.
             Log.e("PostListingActivity", "No camera app available", it)
             Toast.makeText(this, R.string.post_camera_unavailable, Toast.LENGTH_LONG).show()
         }
@@ -405,6 +460,8 @@ class PostListingActivity : AppCompatActivity() {
         val uri = cameraTempUri ?: return
         if (!success) return
 
+        // Re-check the caps defensively: the duration limit extra is only a hint, so the
+        // camera app may have recorded longer than requested.
         if (mediaCount() >= maxMedia) {
             Toast.makeText(this, R.string.post_max_media, Toast.LENGTH_SHORT).show()
             return
@@ -433,6 +490,8 @@ class PostListingActivity : AppCompatActivity() {
             findViewById<TextView>(R.id.headerTitle).setText(R.string.post_edit_title)
             postListingButton.setText(R.string.post_save_changes)
 
+            // On rotation the draft and view state already hold the user's edits; only the
+            // metadata above is refreshed, never the fields below.
             if (!restoreForm) return@getListing
 
             existingMediaUrls.clear()
@@ -449,6 +508,8 @@ class PostListingActivity : AppCompatActivity() {
             val buildings = resources.getStringArray(R.array.locations).toList()
             val locationIndex = PickupLocationSelection.selectionFor(listing.pickupLocation, buildings)
             if (PickupLocationSelection.isCustom(locationIndex, customLocationIndex)) {
+                // Restore label and coordinates as a pair. 0,0 means "no pin" in the data model
+                // (older listings may carry a custom label without coordinates).
                 pickedLabel = listing.pickupLocation.ifBlank { getString(R.string.post_location_pinned) }
                 if (listing.latitude != 0.0 || listing.longitude != 0.0) {
                     pickedLat = listing.latitude
@@ -457,6 +518,7 @@ class PostListingActivity : AppCompatActivity() {
             } else {
                 previousBuildingIndex = locationIndex
             }
+            // Prefill the spinner without letting the listener clear the pin just restored.
             withSuppressedLocationClear { listingLocation.setSelection(locationIndex) }
 
             itmConditions.check(
@@ -476,12 +538,15 @@ class PostListingActivity : AppCompatActivity() {
         val input = currentInput()
         val errors = PostListingValidator.validate(input)
         if (errors.isNotEmpty()) {
+            // Show every error at once and jump to the first; the flag turns on live
+            // re-validation so errors clear as the user fixes each field.
             validationAttempted = true
             renderInlineErrors(errors)
             focusFirstInvalid(errors)
             return
         }
 
+        // The custom spinner entry is meaningless without an actual map pin behind it.
         val customLocationSelected = PickupLocationSelection.isCustom(
             listingLocation.selectedItemPosition,
             customLocationIndex
@@ -498,22 +563,33 @@ class PostListingActivity : AppCompatActivity() {
         }
 
         val price = PostListingValidator.parsePrice(input.priceText) ?: 0.0
+        // Prefer the picked address label; a pin without an address falls back to "Pinned
+        // location", and a building selection stores the spinner text as-is.
         val location = pickedLabel?.takeIf { it.isNotBlank() }
             ?: if (customLocationSelected) getString(R.string.post_location_pinned)
             else listingLocation.selectedItem?.toString().orEmpty()
 
+        // Disable the button so a second tap cannot start a duplicate upload or listing.
         postListingButton.isEnabled = false
         postListingButton.setText(R.string.post_uploading)
 
+        // Denormalize the seller's display name onto the listing so grids can render it
+        // without an extra profile read per card.
         ListingRepo.getUserProfile(uid) { profile ->
             val displayName = profile?.displayName ?: "Student"
 
             lifecycleScope.launch {
                 try {
+                    // Upload all picked files in parallel; coroutineScope cancels the sibling
+                    // uploads if any one of them throws.
                     val uploadedUrls = coroutineScope {
                         pickedMedia.map { uri -> async { uploadMediaFile(uri) } }.awaitAll()
                     }
+                    // Kept media first, new uploads after, so the cover image stays stable
+                    // across edits unless the user removed it.
                     val allMedia = existingMediaUrls + uploadedUrls
+                    // Editing copies the existing document (preserving id, seller and signals);
+                    // creating starts a fresh Listing owned by the signed-in student.
                     val base = editingListing ?: Listing(sellerId = uid, sellerName = displayName)
                     val updatedListing = base.copy(
                         title = input.title.trim(),
@@ -523,8 +599,11 @@ class PostListingActivity : AppCompatActivity() {
                         pickupLocation = location,
                         condition = input.condition,
                         imageUrls = allMedia,
+                        // 0.0 doubles as "no pin" for building-based pickups.
                         latitude = pickedLat ?: 0.0,
                         longitude = pickedLng ?: 0.0,
+                        // Remember the old price only when an edit actually changes it, so the
+                        // detail sheet can show a price drop; other edits keep the earlier value.
                         previousPrice = if (editingListing != null && price != base.price) {
                             base.price
                         } else {
@@ -541,6 +620,7 @@ class PostListingActivity : AppCompatActivity() {
                         Toast.makeText(this@PostListingActivity, R.string.post_success, Toast.LENGTH_SHORT).show()
                     }
 
+                    // RESULT_OK tells the screen that opened the form to refresh its listings.
                     setResult(RESULT_OK)
                     finish()
                 } catch (e: Exception) {
@@ -550,6 +630,7 @@ class PostListingActivity : AppCompatActivity() {
                         getString(R.string.post_upload_error, e.message.orEmpty()),
                         Toast.LENGTH_LONG
                     ).show()
+                    // Re-enable the button so the user can retry without losing the form.
                     postListingButton.isEnabled = true
                     postListingButton.setText(
                         if (editingListing != null) R.string.post_save_changes else R.string.post_submit
@@ -560,12 +641,17 @@ class PostListingActivity : AppCompatActivity() {
     }
 
     private suspend fun uploadMediaFile(uri: Uri): String {
+        // Random names mean re-posting the same photo never collides with an earlier upload.
         val fileId = UUID.randomUUID().toString()
         val isVideo = isVideoUri(uri)
 
         if (isVideo) {
+            // Videos get a companion "<id>_thumb.jpg" (the first frame) uploaded alongside the
+            // "<id>.mp4". MediaHelper derives the thumbnail URL from the video URL by that
+            // naming convention, so grids show a still image without decoding the video.
             extractFirstFrame(uri)?.let { thumbBitmap ->
                 val baos = ByteArrayOutputStream()
+                // 70% JPEG quality: the thumb is only ever shown at grid size, so keep it small.
                 thumbBitmap.compress(Bitmap.CompressFormat.JPEG, 70, baos)
                 storage.reference.child("listings/${fileId}_thumb.jpg")
                     .putBytes(baos.toByteArray())
@@ -577,14 +663,18 @@ class PostListingActivity : AppCompatActivity() {
         val ref = storage.reference.child("listings/$fileId.$ext")
         val stream = contentResolver.openInputStream(uri)
             ?: throw IllegalStateException("Could not open selected file")
+        // Stream the file instead of buffering it whole; await() suspends until Storage finishes
+        // and throws on failure, which the submit catch block turns into a retryable toast.
         stream.use { input -> ref.putStream(input).await() }
         return ref.downloadUrl.await().toString()
     }
 
+    // A video with no usable frame still uploads; it just gets no companion thumbnail.
     private fun extractFirstFrame(uri: Uri): Bitmap? = runCatching {
         val retriever = MediaMetadataRetriever()
         try {
             retriever.setDataSource(this, uri)
+            // OPTION_CLOSEST_SYNC grabs the keyframe nearest time 0: fast and always decodable.
             retriever.getFrameAtTime(0, MediaMetadataRetriever.OPTION_CLOSEST_SYNC)
         } finally {
             retriever.release()
@@ -592,14 +682,18 @@ class PostListingActivity : AppCompatActivity() {
     }.getOrNull()
 
     private fun isVideoUri(uri: Uri): Boolean =
+        // Camera temp files may report no MIME type, so also fall back to the .mp4 extension.
         contentResolver.getType(uri)?.startsWith("video/") == true ||
                 uri.toString().endsWith(".mp4", ignoreCase = true)
 
+    // Unreadable metadata is treated as too long rather than risking a huge upload.
     private fun isVideoWithinLimit(uri: Uri): Boolean = runCatching {
         val retriever = MediaMetadataRetriever()
         try {
             retriever.setDataSource(this, uri)
             val durationMs = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() ?: 0L
+            // +500ms tolerance: camera apps routinely overshoot the requested duration limit
+            // by a fraction of a second.
             durationMs <= (maxVideoSeconds * 1000L) + 500L
         } finally {
             retriever.release()
@@ -657,6 +751,8 @@ class PostListingActivity : AppCompatActivity() {
     }
 
     private fun watchForFixes(editText: EditText) {
+        // Re-validate on typing only after the first submit attempt: errors appear on submit
+        // and clear as the user fixes them, never while they are first filling the form.
         editText.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
@@ -697,6 +793,8 @@ class PostListingActivity : AppCompatActivity() {
         if (!hasMedia) return
 
         mediaPreviewLabel.text = getString(R.string.post_selected_media, count)
+        // Iterate snapshots: the remove callbacks mutate the backing lists, and kept media
+        // renders before new picks to match the upload order used on submit.
         existingMediaUrls.toList().forEach { url ->
             mediaPreviewRow.addView(mediaPreview(url, MediaHelper.isVideoUrl(url)) {
                 existingMediaUrls.remove(url)
@@ -718,6 +816,8 @@ class PostListingActivity : AppCompatActivity() {
             radius = dp(12).toFloat()
             cardElevation = 0f
             strokeWidth = 0
+            // MaterialCardView animates elevation on press by default; disable it so the flat
+            // preview tiles do not jump inside the horizontal row.
             stateListAnimator = null
             setCardBackgroundColor(ContextCompat.getColor(this@PostListingActivity, R.color.nox_field_bg))
         }
@@ -761,6 +861,8 @@ class PostListingActivity : AppCompatActivity() {
     }
 
     private fun renderPickedLocation() {
+        // The label under the spinner mirrors the pin: show the address plus coordinates when
+        // both exist, the label alone otherwise, and hide the row when nothing is picked.
         val label = findViewById<TextView>(R.id.tvPickedLocation)
         val lat = pickedLat
         val lng = pickedLng
@@ -779,10 +881,13 @@ class PostListingActivity : AppCompatActivity() {
         }
     }
 
+    // A pin counts as picked if either a label or a coordinate pair exists.
     private fun hasPickedLocation(): Boolean =
         !pickedLabel.isNullOrBlank() || (pickedLat != null && pickedLng != null)
 
     private fun onCustomLocationSelected() {
+        // Re-selecting custom with an existing pin just re-renders it; with no pin yet, open
+        // the map immediately and remember where to revert if the user cancels.
         if (hasPickedLocation()) {
             renderPickedLocation()
             return
@@ -791,6 +896,8 @@ class PostListingActivity : AppCompatActivity() {
         launchMapPicker()
     }
 
+    // Runs a programmatic spinner selection without letting the item-selected listener treat
+    // it as a user choice (which would clear the pin or reopen the map).
     private inline fun withSuppressedLocationClear(block: () -> Unit) {
         suppressLocationClear = true
         try {
@@ -804,12 +911,15 @@ class PostListingActivity : AppCompatActivity() {
         withSuppressedLocationClear { listingLocation.setSelection(customLocationIndex) }
     }
 
+    // Called when the map picker returns without a selection: undo the custom entry so the
+    // spinner never shows "Custom location" with no pin behind it.
     private fun revertPendingCustomPick() {
         val revertTo = pendingCustomPickRevertIndex ?: return
         pendingCustomPickRevertIndex = null
         withSuppressedLocationClear { listingLocation.setSelection(revertTo) }
     }
 
+    // Label and coordinates are cleared together so they can never disagree (see pickedLat).
     private fun clearPickedLocation() {
         if (pickedLat == null && pickedLng == null && pickedLabel == null) return
         pickedLat = null
@@ -819,6 +929,7 @@ class PostListingActivity : AppCompatActivity() {
     }
 
     companion object {
+        // A non-blank value for this extra switches the form from create into edit mode.
         const val EXTRA_LISTING_ID = "listingId"
 
         private const val STATE_PICKED_IMAGES = "post.pickedImages"

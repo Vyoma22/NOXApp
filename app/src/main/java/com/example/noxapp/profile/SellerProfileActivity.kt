@@ -45,6 +45,8 @@ class SellerProfileActivity : AppCompatActivity() {
 
     private var allListings: List<Listing> = emptyList()
     private var userSavedIds: Set<String> = emptySet()
+    // Hearts here save to the VIEWER's own account document, not the seller's; the shared
+    // SaveToggle handles the optimistic flip, the Firestore write and the rollback on failure.
     private val saveToggle = SaveToggle(
         this, R.id.sellerProfileRoot, null,
         R.string.browse_saved, R.string.browse_unsaved, ::applySavedLocally
@@ -56,11 +58,13 @@ class SellerProfileActivity : AppCompatActivity() {
     private var listingsLoaded = false
     private var listingsError = false
 
+    /** LISTINGS shows what is still buyable; SOLD shows completed sales as the seller's history. */
     private enum class Tab { LISTINGS, SOLD }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         sellerId = intent.getStringExtra(EXTRA_SELLER_ID).orEmpty().trim()
+        // Without a seller id there is nothing to show; bail out before inflating any UI.
         if (sellerId.isBlank()) {
             finish()
             return
@@ -103,6 +107,7 @@ class SellerProfileActivity : AppCompatActivity() {
 
     private fun restoreState(state: Bundle?) {
         state ?: return
+        // Restore the tab by enum name, not ordinal, so reordering Tab cannot change meaning.
         state.getString(STATE_TAB)?.let { saved ->
             currentTab = Tab.entries.firstOrNull { it.name == saved } ?: Tab.LISTINGS
         }
@@ -172,6 +177,8 @@ class SellerProfileActivity : AppCompatActivity() {
             names.indexOfFirst { it.equals(saved, ignoreCase = true) }
         }?.takeIf { it > 0 } ?: 0
         if (restoredIndex == 0) category = null
+        // Select before attaching the listener below, so restoring state cannot fire a spurious
+        // selection callback; animate=false avoids a visible scroll during setup.
         spinner.setSelection(restoredIndex, false)
 
         spinner.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
@@ -198,6 +205,7 @@ class SellerProfileActivity : AppCompatActivity() {
         val initialView = findViewById<TextView>(R.id.sellerAvatarInitial)
 
         // The green check is the same verified-student treatment the item detail sheet uses.
+        // A span colors only the trailing check character, leaving the name in the default color.
         val label = "$name ✓"
         nameView.text = SpannableString(label).apply {
             setSpan(
@@ -256,6 +264,8 @@ class SellerProfileActivity : AppCompatActivity() {
         val uid = FirebaseAuth.getInstance().currentUser?.uid ?: return
         ListingRepo.getSavedItemIds(uid) { ids ->
             if (isDestroyed || isFinishing) return@getSavedItemIds
+            // The account may have changed while the read was in flight; drop stale results so
+            // one student's saved hearts never appear for another.
             if (FirebaseAuth.getInstance().currentUser?.uid != uid) return@getSavedItemIds
             userSavedIds = ids.toSet()
             listingsAdapter.updateSavedIds(userSavedIds)
@@ -268,9 +278,13 @@ class SellerProfileActivity : AppCompatActivity() {
     }
 
     private fun renderResults() {
+        // One Firestore load feeds both tabs: partition splits this seller's listings into
+        // available vs sold, then the search box and category spinner narrow the visible tab.
         val (available, sold) = SellerListingFilters.forSeller(allListings, sellerId)
             .partition { !it.sold }
         val tabListings = when (currentTab) {
+            // Sale-pending items are hidden from the buyable tab: a handoff is already being
+            // arranged, so new buyers should not start another deal.
             Tab.LISTINGS -> available.filter { !it.salePending }
             Tab.SOLD -> sold
         }
@@ -288,9 +302,12 @@ class SellerProfileActivity : AppCompatActivity() {
         findViewById<View>(R.id.sellerRecyclerView).isVisible = !listingsError && results.isNotEmpty()
 
         val emptyNotice = findViewById<TextView>(R.id.sellerEmptyNotice)
+        // Distinguish "this seller has nothing in this tab" from "filters hid everything",
+        // so the user knows whether to clear the search or just move on.
         emptyNotice.setText(
             if (tabListings.isEmpty()) emptyTabMessage() else R.string.seller_empty_search
         )
+        // Only claim "empty" after a successful load, never while loading or on error.
         emptyNotice.isVisible =
             listingsLoaded && !listingsLoading && !listingsError && results.isEmpty()
     }

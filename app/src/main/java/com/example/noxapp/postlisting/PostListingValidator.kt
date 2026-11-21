@@ -43,15 +43,23 @@ object PostListingValidator {
      * An empty map means the form is valid.
      */
     fun validate(input: Input): Map<Field, Error> {
+        // LinkedHashMap preserves insertion order, so errors come back in form order and the
+        // activity can focus and scroll to the first (topmost) invalid field.
         val errors = linkedMapOf<Field, Error>()
 
+        // Buyers cannot judge an item with no picture, so at least one photo or video is required.
         if (!input.hasMedia) errors[Field.MEDIA] = Error.MEDIA_REQUIRED
+        // Title and category drive Browse search and filtering; a blank would make the listing
+        // unreachable or uncategorizable.
         if (input.title.isBlank()) errors[Field.TITLE] = Error.TITLE_REQUIRED
         if (input.category.isBlank()) errors[Field.CATEGORY] = Error.CATEGORY_REQUIRED
 
+        // Reject unparseable or negative prices. Zero stays valid so students can give items away.
         val price = parsePrice(input.priceText)
         if (price == null || price < 0) errors[Field.PRICE] = Error.PRICE_INVALID
 
+        // Condition and description are required so a buyer knows what they are agreeing to
+        // pick up before contacting the seller.
         if (input.condition.isBlank()) errors[Field.CONDITION] = Error.CONDITION_REQUIRED
         if (input.description.isBlank()) errors[Field.DESCRIPTION] = Error.DESCRIPTION_REQUIRED
 
@@ -63,5 +71,6 @@ object PostListingValidator {
      * when the text is blank or not a number. A zero price is valid; see [validate].
      */
     fun parsePrice(priceText: String): Double? =
+        // toDoubleOrNull turns bad input into null (a field error) instead of a thrown exception.
         priceText.trim().replace("$", "").toDoubleOrNull()
 }
