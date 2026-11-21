@@ -68,7 +68,7 @@
             android:name=".settings.SettingsActivity"
             android:exported="false" />
         <activity
-            android:name=".postlisting.PostListing"
+            android:name=".postlisting.PostListingActivity"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
         <activity

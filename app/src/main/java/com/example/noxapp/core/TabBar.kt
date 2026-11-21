@@ -11,7 +11,7 @@ import com.example.noxapp.browse.BrowseActivity
 import com.example.noxapp.chat.ChatInboxActivity
 import com.example.noxapp.chat.ChatRepository
 import com.example.noxapp.home.MainActivity
-import com.example.noxapp.postlisting.PostListing
+import com.example.noxapp.postlisting.PostListingActivity
 import com.example.noxapp.profile.ProfileActivity
 import com.google.android.material.bottomnavigation.BottomNavigationView
 import com.google.firebase.auth.FirebaseAuth
@@ -20,7 +20,7 @@ import com.google.firebase.firestore.ListenerRegistration
 enum class NavTab(val itemId: Int, val screen: Class<out Activity>) {
     HOME(R.id.navHome, MainActivity::class.java),
     BROWSE(R.id.navBrowse, BrowseActivity::class.java),
-    POST(R.id.navPost, PostListing::class.java),
+    POST(R.id.navPost, PostListingActivity::class.java),
     CHAT(R.id.navChat, ChatInboxActivity::class.java),
     PROFILE(R.id.navProfile, ProfileActivity::class.java);
 

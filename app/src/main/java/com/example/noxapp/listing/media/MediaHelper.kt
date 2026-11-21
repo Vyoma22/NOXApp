@@ -57,7 +57,7 @@ object MediaHelper {
             return
         }
 
-        // 1. Local Uri (PostListing preview strip before upload)
+        // 1. Local Uri (PostListingActivity preview strip before upload)
         if (source is Uri) {
             if (isLocalVideoUri(imageView.context, source)) {
                 imageView.setImageResource(R.color.nox_field_bg)

@@ -38,7 +38,7 @@ class PostListingDraftTest {
 
     @Before
     fun setUpFirebase() {
-        // PostListing holds a FirebaseStorage reference. Nothing here contacts a server; the
+        // PostListingActivity holds a FirebaseStorage reference. Nothing here contacts a server; the
         // form is only filled in and saved, never submitted.
         val context = ApplicationProvider.getApplicationContext<Application>()
         if (FirebaseApp.getApps(context).isEmpty()) {
@@ -56,7 +56,7 @@ class PostListingDraftTest {
 
     @Test
     fun rotationKeepsPickedPhotosAndTheMapPin() {
-        val original = Robolectric.buildActivity(PostListing::class.java).setup()
+        val original = Robolectric.buildActivity(PostListingActivity::class.java).setup()
         addPhotos(original.get(), firstPhoto, secondPhoto)
         setField(original.get(), "pickedLat", 43.94500)
         setField(original.get(), "pickedLng", -78.89600)
@@ -78,7 +78,7 @@ class PostListingDraftTest {
 
     @Test
     fun rotationKeepsTheCameraCaptureTarget() {
-        val original = Robolectric.buildActivity(PostListing::class.java).setup()
+        val original = Robolectric.buildActivity(PostListingActivity::class.java).setup()
         setField(original.get(), "cameraTempUri", cameraPhoto)
 
         val recreated = recreate(original)
@@ -89,7 +89,7 @@ class PostListingDraftTest {
 
     @Test
     fun aFreshFormStartsWithoutMediaOrAPin() {
-        val fresh = Robolectric.buildActivity(PostListing::class.java).setup().get()
+        val fresh = Robolectric.buildActivity(PostListingActivity::class.java).setup().get()
 
         assertEquals(
             fresh.getString(R.string.post_media_count, 0),
@@ -99,22 +99,22 @@ class PostListingDraftTest {
     }
 
     /** Saves the live form and rebuilds it from that bundle, the way a rotation does. */
-    private fun recreate(original: ActivityController<PostListing>): PostListing {
+    private fun recreate(original: ActivityController<PostListingActivity>): PostListingActivity {
         val state = Bundle()
         original.saveInstanceState(state)
-        return Robolectric.buildActivity(PostListing::class.java).create(state).get()
+        return Robolectric.buildActivity(PostListingActivity::class.java).create(state).get()
     }
 
-    private fun addPhotos(form: PostListing, vararg photos: Uri) {
+    private fun addPhotos(form: PostListingActivity, vararg photos: Uri) {
         @Suppress("UNCHECKED_CAST")
         val picked = getField(form, "pickedImages") as MutableList<Uri>
         picked.addAll(photos)
     }
 
-    private fun getField(form: PostListing, name: String): Any? =
-        PostListing::class.java.getDeclaredField(name).apply { isAccessible = true }.get(form)
+    private fun getField(form: PostListingActivity, name: String): Any? =
+        PostListingActivity::class.java.getDeclaredField(name).apply { isAccessible = true }.get(form)
 
-    private fun setField(form: PostListing, name: String, value: Any?) {
-        PostListing::class.java.getDeclaredField(name).apply { isAccessible = true }.set(form, value)
+    private fun setField(form: PostListingActivity, name: String, value: Any?) {
+        PostListingActivity::class.java.getDeclaredField(name).apply { isAccessible = true }.set(form, value)
     }
 }

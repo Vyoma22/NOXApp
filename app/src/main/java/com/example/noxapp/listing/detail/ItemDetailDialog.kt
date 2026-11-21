@@ -30,7 +30,7 @@ import com.example.noxapp.listing.data.ListingSignals
 import com.example.noxapp.listing.data.formatPrice
 import com.example.noxapp.listing.media.MediaGallery
 import com.example.noxapp.map.MapActivity
-import com.example.noxapp.postlisting.PostListing
+import com.example.noxapp.postlisting.PostListingActivity
 import com.example.noxapp.profile.ProfileActivity
 import com.example.noxapp.profile.SellerProfileActivity
 import com.google.android.material.bottomsheet.BottomSheetBehavior
@@ -95,8 +95,8 @@ object ItemDetailDialog {
         editButton?.setOnClickListener {
             dialog.dismiss()
             activity.startActivity(
-                Intent(activity, PostListing::class.java)
-                    .putExtra(PostListing.EXTRA_LISTING_ID, listing.id)
+                Intent(activity, PostListingActivity::class.java)
+                    .putExtra(PostListingActivity.EXTRA_LISTING_ID, listing.id)
             )
         }
 

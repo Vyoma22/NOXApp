@@ -38,7 +38,7 @@ import com.example.noxapp.listing.detail.ItemDetailDialog
 import com.example.noxapp.listing.data.Listing
 import com.example.noxapp.listing.data.ListingRepo
 import com.example.noxapp.listing.adapters.ListingAdapter
-import com.example.noxapp.postlisting.PostListing
+import com.example.noxapp.postlisting.PostListingActivity
 import com.google.android.material.card.MaterialCardView
 import com.google.firebase.auth.FirebaseAuth
 import kotlinx.coroutines.Job
@@ -194,7 +194,7 @@ class MainActivity : AppCompatActivity() {
         findViewById<TextView>(R.id.recentSeeAll).setOnClickListener { openBrowse() }
         findViewById<MaterialCardView>(R.id.browseCard).setOnClickListener { openBrowse() }
         findViewById<MaterialCardView>(R.id.postCard).setOnClickListener {
-            startActivity(Intent(this, PostListing::class.java))
+            startActivity(Intent(this, PostListingActivity::class.java))
         }
 
         wireTabBar(R.id.bottomNavBar, NavTab.HOME, onReselect = {

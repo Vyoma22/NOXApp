@@ -69,7 +69,7 @@ import java.io.File
 import java.util.Locale
 import java.util.UUID
 
-class PostListing : AppCompatActivity() {
+class PostListingActivity : AppCompatActivity() {
 
     private val pickedMedia: MutableList<Uri> = mutableListOf()
     private val existingMediaUrls: MutableList<String> = mutableListOf()
@@ -396,7 +396,7 @@ class PostListing : AppCompatActivity() {
                 takePhotoLauncher.launch(uri)
             }
         }.onFailure {
-            Log.e("PostListing", "No camera app available", it)
+            Log.e("PostListingActivity", "No camera app available", it)
             Toast.makeText(this, R.string.post_camera_unavailable, Toast.LENGTH_LONG).show()
         }
     }
@@ -534,19 +534,19 @@ class PostListing : AppCompatActivity() {
 
                     if (editingListing != null) {
                         ListingRepo.updateListing(updatedListing)
-                        Toast.makeText(this@PostListing, R.string.post_updated, Toast.LENGTH_SHORT).show()
+                        Toast.makeText(this@PostListingActivity, R.string.post_updated, Toast.LENGTH_SHORT).show()
                     } else {
                         val newListingId = ListingRepo.createListing(updatedListing)
-                        Log.d("PostListing", "Listing written to Firestore: $newListingId")
-                        Toast.makeText(this@PostListing, R.string.post_success, Toast.LENGTH_SHORT).show()
+                        Log.d("PostListingActivity", "Listing written to Firestore: $newListingId")
+                        Toast.makeText(this@PostListingActivity, R.string.post_success, Toast.LENGTH_SHORT).show()
                     }
 
                     setResult(RESULT_OK)
                     finish()
                 } catch (e: Exception) {
-                    Log.e("PostListing", "Failed to complete listing submission", e)
+                    Log.e("PostListingActivity", "Failed to complete listing submission", e)
                     Toast.makeText(
-                        this@PostListing,
+                        this@PostListingActivity,
                         getString(R.string.post_upload_error, e.message.orEmpty()),
                         Toast.LENGTH_LONG
                     ).show()
@@ -719,7 +719,7 @@ class PostListing : AppCompatActivity() {
             cardElevation = 0f
             strokeWidth = 0
             stateListAnimator = null
-            setCardBackgroundColor(ContextCompat.getColor(this@PostListing, R.color.nox_field_bg))
+            setCardBackgroundColor(ContextCompat.getColor(this@PostListingActivity, R.color.nox_field_bg))
         }
         val frame = FrameLayout(this)
         val image = ImageView(this).apply {
@@ -741,19 +741,19 @@ class PostListing : AppCompatActivity() {
             frame.addView(ImageView(this).apply {
                 setImageResource(android.R.drawable.ic_media_play)
                 layoutParams = FrameLayout.LayoutParams(dp(28), dp(28), Gravity.CENTER)
-                setColorFilter(ContextCompat.getColor(this@PostListing, R.color.white))
+                setColorFilter(ContextCompat.getColor(this@PostListingActivity, R.color.white))
             })
         }
 
         frame.addView(ImageButton(this).apply {
             setImageResource(R.drawable.ic_close)
-            background = ContextCompat.getDrawable(this@PostListing, R.drawable.media_remove_bg)
+            background = ContextCompat.getDrawable(this@PostListingActivity, R.drawable.media_remove_bg)
             layoutParams = FrameLayout.LayoutParams(dp(28), dp(28), Gravity.TOP or Gravity.END)
             minimumWidth = 0
             minimumHeight = 0
             contentDescription = getString(R.string.post_remove_media)
             setPadding(dp(7), dp(7), dp(7), dp(7))
-            setColorFilter(ContextCompat.getColor(this@PostListing, R.color.white))
+            setColorFilter(ContextCompat.getColor(this@PostListingActivity, R.color.white))
             setOnClickListener { onRemove() }
         })
         card.addView(frame)
