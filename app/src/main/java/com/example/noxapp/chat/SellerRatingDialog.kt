@@ -10,8 +10,17 @@ import androidx.appcompat.app.AlertDialog
 import com.example.noxapp.R
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 
+/**
+ * The mandatory "rate your seller" popup shown after the buyer confirms a purchase.
+ * It only collects and validates input; saving is left to the caller, which is why the dialog
+ * hands itself back in the callback and stays open until the caller dismisses it.
+ */
 object SellerRatingDialog {
 
+    /**
+     * Shows the rating prompt. [onSubmit] receives the chosen stars, the trimmed optional review
+     * and the dialog itself, so the caller can close it only once Firestore accepts the write.
+     */
     fun show(
         context: Context,
         onSubmit: (
@@ -41,6 +50,9 @@ object SellerRatingDialog {
             )
 
         // Create the popup.
+        // The positive button gets a null listener so AlertDialog does not auto-dismiss it; the
+        // real listener is attached below, which lets a rejected rating keep the dialog open
+        // with the input intact. Back keeps the default dismiss behaviour.
         val dialog = MaterialAlertDialogBuilder(context)
             .setView(view)
             .setNegativeButton("Back", null)
@@ -50,6 +62,8 @@ object SellerRatingDialog {
             )
             .create()
 
+        // getButton() only returns a view once the dialog is shown, so the override has to wait
+        // for this callback rather than being set on the builder.
         dialog.setOnShowListener {
 
             val submitButton = dialog.getButton(
@@ -64,6 +78,8 @@ object SellerRatingDialog {
                     .trim()
 
                 // A rating is required.
+                // RatingBar.rating is a float and starts at 0, so an untouched bar fails this
+                // check. The review text stays optional.
                 if (stars !in 1..5) {
 
                     requiredText.text =
@@ -77,12 +93,12 @@ object SellerRatingDialog {
                 }
 
                 // Pass the results to the caller.
-                // The caller will eventually save to Firebase.
+                // The caller saves the rating to Firebase.
                 onSubmit(stars, review, dialog)
 
                 // Don't close automatically.
-                // Later, we'll close only after Firebase
-                // confirms the rating was saved.
+                // The caller dismisses this dialog only after Firebase
+                // confirms the rating was saved, so a failed write can be retried.
             }
         }
 
