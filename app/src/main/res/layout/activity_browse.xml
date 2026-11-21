@@ -42,8 +42,8 @@
 
                     <ImageButton
                         android:id="@+id/browseBackButton"
-                        android:layout_width="44dp"
-                        android:layout_height="44dp"
+                        android:layout_width="48dp"
+                        android:layout_height="48dp"
                         android:background="?attr/selectableItemBackgroundBorderless"
                         android:contentDescription="@string/browse_back"
                         android:padding="10dp"
@@ -64,7 +64,7 @@
                         android:id="@+id/browseMapButton"
                         style="@style/Widget.Material3.Button.TextButton"
                         android:layout_width="wrap_content"
-                        android:layout_height="44dp"
+                        android:layout_height="48dp"
                         android:contentDescription="@string/browse_map"
                         android:insetTop="0dp"
                         android:insetBottom="0dp"
@@ -207,8 +207,9 @@
 
                         <ImageButton
                             android:id="@+id/browseClearRadius"
-                            android:layout_width="44dp"
-                            android:layout_height="44dp"
+                            android:layout_width="48dp"
+                            android:layout_height="48dp"
+                            android:minHeight="48dp"
                             android:background="?attr/selectableItemBackgroundBorderless"
                             android:contentDescription="@string/browse_clear_radius"
                             android:padding="12dp"
