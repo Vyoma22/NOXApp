@@ -12,11 +12,17 @@ import com.example.noxapp.R
 import com.example.noxapp.listing.data.CategoryItem
 import com.google.android.material.card.MaterialCardView
 
+/**
+ * Home screen's horizontal category chips. Single selection: the selected flag lives on the
+ * shared [CategoryItem] models rather than in the adapter, so the highlight survives rebinds
+ * and MainActivity can reset it with setSelected(0) ("All" is always first).
+ */
 class CategoryAdapter(
     private var categories: List<CategoryItem>,
     private val onCategoryClick: (CategoryItem) -> Unit
 ) : RecyclerView.Adapter<CategoryAdapter.ViewHolder>() {
 
+    /** Caches the card, icon and label of one chip so binds avoid repeated findViewById. */
     class ViewHolder(view: View) : RecyclerView.ViewHolder(view) {
         val card: MaterialCardView = view.findViewById(R.id.categoryIconCard)
         val icon: ImageView = view.findViewById(R.id.categoryIconView)
@@ -35,6 +41,8 @@ class CategoryAdapter(
         holder.name.text = item.name
         holder.icon.setImageResource(item.iconResId)
 
+        // Both branches must set every color: RecyclerView recycles views, so an unselected
+        // chip could otherwise inherit the green highlight of the item it replaced.
         if (item.isSelected) {
             holder.card.setCardBackgroundColor(ContextCompat.getColor(context, R.color.nox_primary_green))
             holder.icon.setColorFilter(ContextCompat.getColor(context, R.color.white))
@@ -63,6 +71,7 @@ class CategoryAdapter(
 
     override fun getItemCount(): Int = categories.size
 
+    /** Marks exactly one chip selected and rebinds the row; index 0 ("All") clears the filter. */
     @SuppressLint("NotifyDataSetChanged")
     fun setSelected(position: Int) {
         categories.forEachIndexed { index, cat ->

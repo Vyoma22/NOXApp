@@ -11,6 +11,11 @@ import com.example.noxapp.R
 import com.example.noxapp.listing.data.CategoryCatalog
 import com.example.noxapp.core.dp
 
+/**
+ * Horizontal row of category filter pills on Browse: "All", a few categories, and a More/Less
+ * toggle that expands the row to the full catalog. The adapter holds no authority over the
+ * selection; Browse owns it and pushes it back in through [updateState] after every change.
+ */
 class PillChipAdapter(
     private val onCategorySelected: (String?) -> Unit,
     private val onExpansionToggle: () -> Unit
@@ -18,6 +23,7 @@ class PillChipAdapter(
     private var selectedCategory: String? = null
     private var expanded = false
 
+    /** The pill layout's root is the TextView itself, so the holder needs no findViewById. */
     class ViewHolder(val text: TextView) : RecyclerView.ViewHolder(text)
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder = ViewHolder(
@@ -29,8 +35,12 @@ class PillChipAdapter(
     override fun onBindViewHolder(holder: ViewHolder, position: Int) {
         val text = holder.text
         val context = text.context
+        // The toggle is always the last chip and position 0 is "All", so the category
+        // list is offset by one when mapping positions to names.
         val isToggle = position == itemCount - 1
         val category = if (position == 0 || isToggle) null else CATEGORIES[position - 1]
+        // Collapsed, the selected category may sit behind the toggle. Highlighting the
+        // toggle keeps the active filter visible even when its own chip is off screen.
         val hiddenSelection = !expanded && CATEGORIES.drop(3).any {
             it.equals(selectedCategory, ignoreCase = true)
         }
@@ -75,6 +85,10 @@ class PillChipAdapter(
         }
     }
 
+    /**
+     * Pushes the new selection and expansion state from Browse. Uses targeted range
+     * notifications when the row grows or shrinks so RecyclerView can animate the change.
+     */
     @SuppressLint("NotifyDataSetChanged")
     fun updateState(category: String?, isExpanded: Boolean) {
         val wasExpanded = expanded
@@ -85,6 +99,8 @@ class PillChipAdapter(
             wasExpanded == isExpanded -> notifyDataSetChanged()
             // Reveal or hide the categories behind the toggle, then relabel it "Less" or "More".
             else -> {
+                // The hidden categories slot in just before the toggle (index COLLAPSED_CHIPS - 1);
+                // CATEGORIES.size - 3 of them exist because the first three are always shown.
                 if (isExpanded) {
                     notifyItemRangeInserted(COLLAPSED_CHIPS - 1, CATEGORIES.size - 3)
                 } else {

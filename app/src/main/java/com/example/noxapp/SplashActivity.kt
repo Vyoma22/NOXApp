@@ -19,12 +19,17 @@ class SplashActivity : AppCompatActivity() {
         enableEdgeToEdge()
         setContentView(R.layout.activity_splash)
 
+        // Firebase caches the session on disk, so currentUser is available synchronously here.
+        // Verified email is the campus gate: an unverified account must finish verification
+        // before it can reach the marketplace.
         val user = FirebaseAuth.getInstance().currentUser
         val target = when {
             user == null -> LoginActivity::class.java
             !user.isEmailVerified -> VerifyEmailActivity::class.java
             else -> MainActivity::class.java
         }
+        // NEW_TASK + CLEAR_TASK wipes the back stack so pressing Back from the destination
+        // exits the app instead of returning to this routing screen.
         startActivity(
             Intent(this, target)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)

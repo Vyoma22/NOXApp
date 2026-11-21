@@ -49,11 +49,23 @@ import com.google.firebase.auth.FirebaseAuth
 import kotlinx.coroutines.Job
 import java.util.Locale
 
+/**
+ * The Browse screen: a two-column grid of every public listing, narrowed by a search box,
+ * category pills, price/condition menus, a sort order and an optional map radius. Listings are
+ * fetched once into memory and every filter change re-filters that list locally, so typing or
+ * tapping a pill never hits Firestore. Filter state persists per account in SharedPreferences
+ * (via Prefs) and survives process death; scroll position and an in-flight map visit ride in
+ * the saved instance state instead. The radius area is chosen on MapActivity and comes back
+ * through an activity result.
+ */
 class BrowseActivity : AppCompatActivity() {
 
     private var filters = BrowseFilters()
     private var categoriesExpanded = false
+    // True while MapActivity is in front; saved so a process death mid-visit is recoverable.
     private var mapVisitInProgress = false
+    // Bumped on every stop/favorites reload so late Firestore callbacks from an older
+    // request can be recognized and ignored instead of overwriting newer hearts.
     private var favoritesGeneration = 0
     private var accessAllowed = false
     private var accessJob: Job? = null
@@ -77,6 +89,8 @@ class BrowseActivity : AppCompatActivity() {
         R.string.browse_saved, R.string.browse_unsaved, ::applySavedLocally
     )
 
+    // Activity-result launchers must be registered before the Activity reaches STARTED,
+    // so they are declared as properties rather than created inside onCreate.
     private val voiceSearchLauncher =
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
             if (result.resultCode != RESULT_OK) return@registerForActivityResult
@@ -97,6 +111,8 @@ class BrowseActivity : AppCompatActivity() {
             if (granted) {
                 launchVoiceSearch()
             } else {
+                // Once the user picks "don't ask again", Android stops showing the system
+                // prompt, so the dialog must point at Settings instead of offering a retry.
                 val permanent = PermissionHelper.isPermanentlyDenied(
                     this,
                     arrayOf(Manifest.permission.RECORD_AUDIO)
@@ -121,6 +137,8 @@ class BrowseActivity : AppCompatActivity() {
             val data = result.data ?: return@registerForActivityResult
             if (result.resultCode != RESULT_OK) return@registerForActivityResult
 
+            // Only adopt the returned area if all three numbers are usable; MapActivity
+            // may return NaN placeholders when the user never committed a selection.
             if (data.getBooleanExtra(MapActivity.EXTRA_HAS_SELECTION, false)) {
                 val lat = data.getDoubleExtra(MapActivity.EXTRA_CENTER_LAT, Double.NaN)
                 val lng = data.getDoubleExtra(MapActivity.EXTRA_CENTER_LNG, Double.NaN)
@@ -130,6 +148,8 @@ class BrowseActivity : AppCompatActivity() {
                     renderState()
                 }
             }
+            // The map cannot start tabs itself (it was launched for a result), so it hands
+            // the tapped tab back here and Browse applies the usual navigation policy.
             when (data.getStringExtra(MapActivity.EXTRA_NAVIGATION)) {
                 MapActivity.NAV_HOME -> openTab(NavTab.HOME)
                 MapActivity.NAV_PROFILE -> openTab(NavTab.PROFILE)
@@ -148,6 +168,8 @@ class BrowseActivity : AppCompatActivity() {
         browseRefresh = findViewById(R.id.browseRefresh)
         browseSearch = findViewById(R.id.browseSearch)
 
+        // Restore filters before building the adapters so the first bind already shows
+        // the persisted selection instead of flashing defaults.
         restoreState(savedInstanceState)
         setupCategories()
         setupResults()
@@ -170,6 +192,9 @@ class BrowseActivity : AppCompatActivity() {
 
     override fun onStart() {
         super.onStart()
+        // Re-run the access gate (signed in, verified, not expired) on every start; it
+        // redirects to Login if the account no longer qualifies. Data loads only once,
+        // guarded by listingsLoaded/listingsLoading so restarts do not refetch needlessly.
         accessAllowed = false
         accessJob?.cancel()
         accessJob = checkAccessOnStart {
@@ -182,12 +207,15 @@ class BrowseActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        // Silent refresh once data exists: picks up posts/edits made on other screens
+        // without showing the loading state again.
         if (listingsLoaded) loadListings()
     }
 
     override fun onStop() {
         accessAllowed = false
         accessJob?.cancel()
+        // Invalidate any favorites request still in flight so its callback is discarded.
         favoritesGeneration++
         super.onStop()
     }
@@ -217,10 +245,14 @@ class BrowseActivity : AppCompatActivity() {
             onFavoriteClick = { listing, shouldSave -> saveToggle.toggle(listing, shouldSave) },
             onItemClick = { listing -> ItemDetailDialog.show(this, listing) { loadListings() } }
         ).apply {
+            // Do not restore a remembered scroll position onto an empty adapter; wait
+            // until the first real data set arrives.
             stateRestorationPolicy = RecyclerView.Adapter.StateRestorationPolicy.PREVENT_WHEN_EMPTY
         }
         findViewById<RecyclerView>(R.id.browseResults).apply {
             layoutManager = GridLayoutManager(this@BrowseActivity, 2)
+            // The outer NestedScrollView owns vertical scrolling; letting the grid scroll
+            // too would trap gestures and break the pull-to-refresh wrapper.
             isNestedScrollingEnabled = false
             adapter = listingAdapter
         }
@@ -230,6 +262,7 @@ class BrowseActivity : AppCompatActivity() {
         val voice = findViewById<ImageButton>(R.id.browseSearchVoice)
         val clear = findViewById<ImageButton>(R.id.browseSearchClear)
 
+        // One trailing icon at a time: mic while the box is empty, clear (X) once it has text.
         fun syncSearchIcons(query: String) {
             val hasText = query.isNotEmpty()
             voice.isVisible = !hasText
@@ -237,6 +270,9 @@ class BrowseActivity : AppCompatActivity() {
         }
 
         syncSearchIcons(filters.query)
+        // Shared helper restores the persisted query and wires the clear button and IME
+        // search key. Every keystroke updates filters.query and re-filters the in-memory
+        // list, then persists the session so the query survives leaving the screen.
         wireSearchBox(R.id.browseSearch, R.id.browseSearchClear, filters.query) { text ->
             syncSearchIcons(text)
             filters = filters.copy(query = text)
@@ -261,6 +297,8 @@ class BrowseActivity : AppCompatActivity() {
             putExtra(RecognizerIntent.EXTRA_LANGUAGE, Locale.getDefault())
             putExtra(RecognizerIntent.EXTRA_PROMPT, "Listening...")
         }
+        // resolveActivity guards devices with no speech recognizer installed; launching
+        // anyway would crash with ActivityNotFoundException.
         if (intent.resolveActivity(packageManager) != null) {
             voiceSearchLauncher.launch(intent)
         } else {
@@ -287,6 +325,7 @@ class BrowseActivity : AppCompatActivity() {
     }
 
     private fun showFilterMenu(anchor: View, options: List<String>, current: String?, onSelect: (String?) -> Unit) {
+        // Prepend a null "Any" entry so every filter can be unset from its own menu.
         val values = listOf<String?>(null) + options
         PopupMenu(this, anchor).apply {
             values.forEachIndexed { index, value ->
@@ -322,17 +361,25 @@ class BrowseActivity : AppCompatActivity() {
         }
     }
 
+    /**
+     * Single funnel for filter changes: syncs every chip, menu label and the radius pill to
+     * [filters], persists the session, then re-filters the loaded listings. All filter UI
+     * updates go through here so no control can drift out of sync with the actual state.
+     */
     private fun renderState() {
         categoryAdapter.updateState(filters.category, categoriesExpanded)
         renderFilterLabel(R.id.browsePriceFilter, R.string.browse_price, filters.priceRange?.label)
         renderFilterLabel(R.id.browseConditionFilter, R.string.browse_condition, filters.condition)
 
+        // Highlight the sort control only when it deviates from the default (Newest).
         val sortOption = filters.sort
         findViewById<TextView>(R.id.browseSortFilter).apply {
             text = getString(Prefs.sortLabelRes(sortOption))
             isSelected = sortOption != SortOption.NEWEST
         }
 
+        // The radius pill mirrors the area chosen on the map; it (and the map button's
+        // highlight) only appears while a valid center + radius is part of the filters.
         val hasArea = validArea(filters.centerLat, filters.centerLng, filters.radiusKm)
         findViewById<View>(R.id.browseRadiusPill).apply {
             isVisible = hasArea
@@ -373,6 +420,11 @@ class BrowseActivity : AppCompatActivity() {
         }
     }
 
+    /**
+     * Applies [filters] to the in-memory listings and swaps between the loading, error,
+     * empty and results views. The empty state distinguishes "nothing on the marketplace"
+     * (offer refresh) from "nothing matches these filters" (offer clear filters).
+     */
     private fun renderResults() {
         val results = ListingFilters.apply(allListings, filters)
         listingAdapter.updateList(results)
@@ -398,6 +450,8 @@ class BrowseActivity : AppCompatActivity() {
     }
 
     private fun clearAllFilters() {
+        // Sort is deliberately untouched: it is a viewing preference, not a filter,
+        // so "clear all" must not reset the student's chosen ordering.
         filters = filters.copy(
             query = "",
             category = null,
@@ -412,6 +466,7 @@ class BrowseActivity : AppCompatActivity() {
         renderState()
     }
 
+    /** Fetches the full public listing set from Firestore; filtering afterwards is local. */
     private fun loadListings() {
         listingsLoading = true
         listingsError = false
@@ -426,6 +481,8 @@ class BrowseActivity : AppCompatActivity() {
                 listingsLoaded = true
                 browseRefresh.isRefreshing = false
                 renderResults()
+                // Restoring scroll only works after the new content has been measured,
+                // so wait for the next layout pass instead of scrolling immediately.
                 pendingScrollY?.let { scrollY ->
                     browseScroll.doOnNextLayout { browseScroll.scrollTo(0, scrollY) }
                     browseScroll.requestLayout()
@@ -440,6 +497,8 @@ class BrowseActivity : AppCompatActivity() {
                 listingsError = true
                 browseRefresh.isRefreshing = false
                 renderResults()
+                // Indefinite so Retry stays available; anchored above the tab bar so it
+                // is not covered by the navigation.
                 loadErrorSnackbar = Snackbar.make(
                     findViewById(R.id.browseRoot),
                     R.string.browse_load_error,
@@ -454,6 +513,8 @@ class BrowseActivity : AppCompatActivity() {
 
     private fun loadFavorites() {
         val uid = FirebaseAuth.getInstance().currentUser?.uid ?: return
+        // Accept the response only if it is still the newest request, the screen is alive
+        // and the same account is signed in; otherwise stale hearts could flash on screen.
         val generation = ++favoritesGeneration
         ListingRepo.getSavedItemIds(uid) { ids ->
             if (!isActivityGone() &&
@@ -476,17 +537,23 @@ class BrowseActivity : AppCompatActivity() {
     }
 
     private fun applySavedLocally(listingId: String, saved: Boolean) {
+        // Optimistic update: flip the heart immediately while SaveToggle writes to
+        // Firestore in the background and rolls back on failure.
         if (saved) savedIds.add(listingId) else savedIds.remove(listingId)
         listingAdapter.updateSavedIds(savedIds)
     }
 
     private fun openMap() {
         mapVisitInProgress = true
+        // Open the map on the already-chosen area, else the student's campus, else Ontario
+        // Tech as the app-wide default.
         val center = if (filters.centerLat != null && filters.centerLng != null) {
             filters.centerLat!! to filters.centerLng!!
         } else {
             userCampus ?: CampusLocations.ONTARIO_TECH
         }
+        // Forward the active filters so the map shows the same subset of listings;
+        // 2.0 km is the default browsing radius when none was chosen yet.
         mapLauncher.launch(Intent(this, MapActivity::class.java).apply {
             putExtra(MapActivity.EXTRA_CENTER_LAT, center.first)
             putExtra(MapActivity.EXTRA_CENTER_LNG, center.second)
@@ -504,12 +571,19 @@ class BrowseActivity : AppCompatActivity() {
     }
 
     private fun setupBottomNavigation() {
+        // Re-tapping the current tab is the standard "reset" gesture: clear filters, go to top.
         wireTabBar(R.id.bottomNavBar, NavTab.BROWSE, onReselect = {
             clearAllFilters()
             browseScroll.smoothScrollTo(0, 0)
         })
     }
 
+    /**
+     * Rebuilds filter state on creation. The per-account SharedPreferences session wins for
+     * returning users; otherwise the student's default sort from Settings is used. Query and
+     * category extras from Home override the stored values so "See all" opens pre-filtered.
+     * The instance-state bundle only carries transient UI (scroll, map visit).
+     */
     private fun restoreState(state: Bundle?) {
         val restored = Prefs.browseSession(this, FirebaseAuth.getInstance().currentUser?.uid)
         if (restored != null) {
@@ -528,6 +602,7 @@ class BrowseActivity : AppCompatActivity() {
         pendingScrollY = state?.getInt("browse.scrollY")
     }
 
+    /** Persists filters per account so a different sign-in never inherits this search. */
     private fun saveSession() {
         Prefs.saveBrowseSession(
             this,
@@ -543,9 +618,14 @@ class BrowseActivity : AppCompatActivity() {
         super.onSaveInstanceState(outState)
     }
 
+    /**
+     * Rejects unusable map areas: missing extras arrive as NaN from getDoubleExtra, and
+     * coordinates outside the legal ranges would break the distance filter.
+     */
     private fun validArea(lat: Double?, lng: Double?, radius: Double?): Boolean =
         lat != null && lng != null && radius != null && lat.isFinite() && lng.isFinite() &&
                 radius.isFinite() && lat in -90.0..90.0 && lng in -180.0..180.0 && radius > 0.0
 
+    /** Guards async Firestore callbacks: touching views after destroy/finish would crash. */
     private fun isActivityGone(): Boolean = isDestroyed || isFinishing
 }

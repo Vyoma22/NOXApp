@@ -44,6 +44,13 @@ import com.google.firebase.auth.FirebaseAuth
 import kotlinx.coroutines.Job
 import java.util.Locale
 
+/**
+ * The Home screen: a greeting, a category chip row, and two horizontal carousels (Featured
+ * and Recent) built from one in-memory master list of public listings. Category selection
+ * and the live search box filter that list locally and feed both carousels; nothing is
+ * re-queried per keystroke. Category, query and scroll position survive rotation via the
+ * saved instance state, and a silent refresh on resume picks up changes from other screens.
+ */
 class MainActivity : AppCompatActivity() {
 
     private lateinit var categoryAdapter: CategoryAdapter
@@ -72,6 +79,8 @@ class MainActivity : AppCompatActivity() {
         R.string.saved_to_profile, R.string.removed_from_saved, ::applySavedLocally
     )
 
+    // Activity-result launchers must exist before the Activity reaches STARTED, so they
+    // are registered as properties rather than inside onCreate.
     private val voiceSearchLauncher =
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
             if (result.resultCode != RESULT_OK) return@registerForActivityResult
@@ -92,6 +101,8 @@ class MainActivity : AppCompatActivity() {
             if (granted) {
                 launchVoiceSearch()
             } else {
+                // "Don't ask again" suppresses the system prompt, so send the user to
+                // Settings instead of offering a retry that would silently do nothing.
                 val permanent = PermissionHelper.isPermanentlyDenied(
                     this,
                     arrayOf(Manifest.permission.RECORD_AUDIO)
@@ -141,6 +152,8 @@ class MainActivity : AppCompatActivity() {
     private fun setupUserGreeting() {
         val welcomeTextView = findViewById<TextView>(R.id.welcomeTextView)
         val user = FirebaseAuth.getInstance().currentUser ?: return
+        // Prefer the profile's first name; fall back to the email local part, then a
+        // generic label, so the greeting is never blank even without a profile doc.
         ListingRepo.getUserProfile(user.uid) { profile ->
             if (isDestroyed || isFinishing) return@getUserProfile
             val name = profile?.displayName?.substringBefore(" ")
@@ -169,6 +182,8 @@ class MainActivity : AppCompatActivity() {
             ItemDetailDialog.show(this, listing) { loadListingData(showSpinner = false) }
         }
 
+        // Both carousels share one saved-id set, so hearting an item in Featured is
+        // instantly reflected in Recent (the same listing can appear in both).
         featuredAdapter = ListingAdapter(emptyList(), userSavedIds, onHeartToggle, onItemClick)
         recentAdapter = ListingAdapter(emptyList(), userSavedIds, onHeartToggle, onItemClick)
 
@@ -197,6 +212,7 @@ class MainActivity : AppCompatActivity() {
             startActivity(Intent(this, PostListingActivity::class.java))
         }
 
+        // Re-tapping the Home tab resets filters and scrolls back to the top.
         wireTabBar(R.id.bottomNavBar, NavTab.HOME, onReselect = {
             clearFilters()
             mainScroll.smoothScrollTo(0, 0)
@@ -207,6 +223,7 @@ class MainActivity : AppCompatActivity() {
         val clear = findViewById<ImageButton>(R.id.searchClear)
         val voice = findViewById<ImageButton>(R.id.searchVoice)
 
+        // Filtering is local, so it can run on every keystroke without network cost.
         searchBar.addTextChangedListener { text ->
             currentSearchQuery = text?.toString()?.trim().orEmpty()
             clear.isVisible = currentSearchQuery.isNotEmpty()
@@ -217,6 +234,8 @@ class MainActivity : AppCompatActivity() {
         voice.setOnClickListener { startVoiceSearchWithPermission() }
         clear.setOnClickListener { searchBar.setText("") }
 
+        // The keyboard's Search key just dismisses the IME and focus; results are already
+        // up to date from the text watcher, so there is nothing extra to submit.
         searchBar.setOnEditorActionListener { _, action, _ ->
             if (action == EditorInfo.IME_ACTION_SEARCH) {
                 WindowCompat.getInsetsController(window, searchBar).hide(WindowInsetsCompat.Type.ime())
@@ -242,6 +261,8 @@ class MainActivity : AppCompatActivity() {
             putExtra(RecognizerIntent.EXTRA_LANGUAGE, Locale.getDefault())
             putExtra(RecognizerIntent.EXTRA_PROMPT, "Listening...")
         }
+        // resolveActivity guards devices with no speech recognizer installed; launching
+        // anyway would crash with ActivityNotFoundException.
         if (intent.resolveActivity(packageManager) != null) {
             voiceSearchLauncher.launch(intent)
         } else {
@@ -249,7 +270,14 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    /**
+     * Recomputes both carousels from the master list. "All" bypasses the category test;
+     * search matches title or description case-insensitively. Featured keeps only listings
+     * flagged featured, Recent is everything sorted newest first, and an empty section is
+     * hidden entirely rather than shown as a blank strip.
+     */
     private fun applyFilters() {
+        // Nothing to filter until the first Firestore load completes.
         if (!listingsLoaded) return
 
         val filtered = allMasterListings.filter { listing ->
@@ -273,6 +301,8 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun updateEmptyState(noListings: Boolean, noMatches: Boolean) {
+        // Two different empties: an empty marketplace offers Refresh, while filters that
+        // match nothing offer Clear filters, so the action always fits the cause.
         homeEmptyState.isVisible = noListings || noMatches
         if (!homeEmptyState.isVisible) return
 
@@ -299,6 +329,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun applySavedLocally(listingId: String, saved: Boolean) {
+        // Optimistic heart update; SaveToggle writes to Firestore and rolls back on failure.
         if (saved) userSavedIds.add(listingId) else userSavedIds.remove(listingId)
         syncSavedIds()
     }
@@ -309,6 +340,8 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun openBrowse() {
+        // Carry the active search/category over so Browse opens on the same subset
+        // instead of resetting to everything.
         val intent = Intent(this, BrowseActivity::class.java).apply {
             if (currentSearchQuery.isNotEmpty()) putExtra("query", currentSearchQuery)
             if (currentCategory != "All") putExtra("category", currentCategory)
@@ -318,6 +351,8 @@ class MainActivity : AppCompatActivity() {
 
     private fun restoreState(state: Bundle?) {
         if (state == null) return
+        // Only accept a category that still exists in the catalog; a renamed category
+        // from an older session must not leave the chip row in a broken state.
         state.getString(STATE_CATEGORY)?.let { category ->
             val index = CategoryCatalog.homeRow().indexOfFirst { it.name == category }
             if (index >= 0) {
@@ -325,6 +360,7 @@ class MainActivity : AppCompatActivity() {
                 categoryAdapter.setSelected(index)
             }
         }
+        // setText fires the text watcher, which repopulates currentSearchQuery for us.
         state.getString(STATE_QUERY)?.let { searchBar.setText(it) }
         pendingScrollY = state.getInt(STATE_SCROLL_Y, 0)
     }
@@ -336,6 +372,11 @@ class MainActivity : AppCompatActivity() {
         super.onSaveInstanceState(outState)
     }
 
+    /**
+     * Loads the full public listing set. [showSpinner] is false for silent refreshes
+     * (pull-to-refresh, onResume, returning from item detail) so existing content does not
+     * flash away while the new data arrives.
+     */
     private fun loadListingData(showSpinner: Boolean = true) {
         homeErrorState.isVisible = false
         if (showSpinner) {
@@ -350,6 +391,8 @@ class MainActivity : AppCompatActivity() {
                 homeLoading.isVisible = false
                 homeRefresh.isRefreshing = false
                 applyFilters()
+                // Scroll can only be restored after the carousels have been measured,
+                // so defer it to the next layout pass.
                 pendingScrollY?.let { scrollY ->
                     mainScroll.doOnNextLayout { mainScroll.scrollTo(0, scrollY) }
                     mainScroll.requestLayout()
@@ -375,14 +418,18 @@ class MainActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        // Silent refresh once data exists, so posts or saves made elsewhere show up.
         if (listingsLoaded) loadListingData(showSpinner = false)
     }
 
     override fun onStart() {
         super.onStart()
+        // Gate every start on account access (signed in, verified, not expired);
+        // checkAccessOnStart redirects to Login when the account no longer qualifies.
         accessJob?.cancel()
         accessJob = checkAccessOnStart {
             val uid = FirebaseAuth.getInstance().currentUser?.uid ?: return@checkAccessOnStart
+            // Make sure a seller profile document exists before the user can post.
             ListingRepo.ensureSellerProfile(uid)
             ListingRepo.getSavedItemIds(uid) { savedList ->
                 if (isDestroyed || isFinishing) return@getSavedItemIds
@@ -398,6 +445,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     companion object {
+        // Keys for the transient UI state kept across configuration changes.
         private const val STATE_CATEGORY = "home.category"
         private const val STATE_QUERY = "home.query"
         private const val STATE_SCROLL_Y = "home.scrollY"

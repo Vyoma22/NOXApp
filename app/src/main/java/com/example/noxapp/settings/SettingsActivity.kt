@@ -35,6 +35,12 @@ import com.google.firebase.auth.FirebaseAuth
 import kotlinx.coroutines.launch
 import java.text.DateFormat
 
+/**
+ * The Settings screen: profile summary, theme and default-sort preferences, password change,
+ * safety/terms/privacy info, a report-problem email, sign out and account deletion. The profile
+ * is loaded from Firestore with Firebase Auth as the fallback source. Destructive actions
+ * (password change, deletion) reauthenticate first because Firebase requires a recent login.
+ */
 class SettingsActivity : AppCompatActivity() {
 
     private var profile: UserProfile? = null
@@ -94,6 +100,7 @@ class SettingsActivity : AppCompatActivity() {
         @Suppress("DEPRECATION")
         val info = packageManager.getPackageInfo(packageName, 0)
         val version = info.versionName ?: "1.0"
+        // versionCode was widened to long in API 28; older devices only have the int field.
         val code = if (android.os.Build.VERSION.SDK_INT >= 28) {
             info.longVersionCode.toString()
         } else {
@@ -117,6 +124,8 @@ class SettingsActivity : AppCompatActivity() {
     }
 
     private fun renderProfile() {
+        // The Firestore profile may be missing or incomplete; Auth's email and its local
+        // part are the fallbacks so the header is never blank.
         val email = profile?.email ?: FirebaseAuth.getInstance().currentUser?.email.orEmpty()
         val name = profile?.displayName?.takeIf { it.isNotBlank() } ?: email.substringBefore("@")
         val school = profile?.school.orEmpty()
@@ -140,6 +149,10 @@ class SettingsActivity : AppCompatActivity() {
         )
     }
 
+    /**
+     * Configures one reusable settings row. Rows without an [onClick] are informational:
+     * they lose clickability, focus and the ripple background so they do not look tappable.
+     */
     private fun bindRow(
         rowId: Int,
         titleRes: Int,
@@ -179,6 +192,8 @@ class SettingsActivity : AppCompatActivity() {
                 themes.map { getString(it.labelRes) }.toTypedArray(),
                 themes.indexOf(Prefs.theme(this))
             ) { dialog, which ->
+                // setTheme persists the choice and flips the process-wide night mode;
+                // recreate() then re-inflates this screen's views under the new theme.
                 Prefs.setTheme(this, themes[which])
                 dialog.dismiss()
                 recreate()
@@ -194,6 +209,8 @@ class SettingsActivity : AppCompatActivity() {
                 sorts.map { getString(Prefs.sortLabelRes(it)) }.toTypedArray(),
                 sorts.indexOf(Prefs.defaultSort(this))
             ) { dialog, which ->
+                // This is the starting sort for Browse sessions with nothing saved yet;
+                // update the row in place, no recreate() needed (unlike the theme change).
                 Prefs.setDefaultSort(this, sorts[which])
                 setRowValue(R.id.settingsSortRow, getString(Prefs.sortLabelRes(sorts[which])))
                 dialog.dismiss()
@@ -213,6 +230,8 @@ class SettingsActivity : AppCompatActivity() {
         val dialog = MaterialAlertDialogBuilder(this)
             .setTitle(R.string.settings_password_title)
             .setView(container)
+            // Null listener on purpose: the real click handler is installed in OnShowListener
+            // so failed validation keeps the dialog open instead of auto-dismissing it.
             .setPositiveButton(android.R.string.ok, null)
             .setNegativeButton(android.R.string.cancel, null)
             .create()
@@ -227,9 +246,12 @@ class SettingsActivity : AppCompatActivity() {
                 if (current.isEmpty()) return@setOnClickListener
 
                 val button = dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+                // Disable during the network call so a double tap cannot fire two changes.
                 button.isEnabled = false
                 lifecycleScope.launch {
                     try {
+                        // changePassword reauthenticates with the current password first:
+                        // Firebase rejects sensitive updates without a recent login.
                         AuthRepo.changePassword(current, new)
                         Toast.makeText(this@SettingsActivity, R.string.settings_password_updated, Toast.LENGTH_SHORT).show()
                         dialog.dismiss()
@@ -250,6 +272,7 @@ class SettingsActivity : AppCompatActivity() {
             hint = getString(R.string.settings_delete_confirm_hint)
         }
         val confirmInput = TextInputEditText(this).apply {
+            // Auto-capitalize so typing "delete" still matches the required word DELETE.
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS
         }
         confirmLayout.addView(confirmInput, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
@@ -260,6 +283,8 @@ class SettingsActivity : AppCompatActivity() {
             .setTitle(R.string.settings_delete_account_title)
             .setMessage(R.string.settings_delete_account_message)
             .setView(container)
+            // Same pattern as the password dialog: the click handler is overridden in
+            // OnShowListener so validation errors do not dismiss the dialog.
             .setPositiveButton(R.string.settings_delete, null)
             .setNegativeButton(android.R.string.cancel, null)
             .create()
@@ -279,6 +304,10 @@ class SettingsActivity : AppCompatActivity() {
                 val uid = FirebaseAuth.getInstance().currentUser?.uid ?: return@setOnClickListener
                 lifecycleScope.launch {
                     try {
+                        // Teardown order matters: reauthenticate (Firebase demands a fresh
+                        // login for deletion), delete the Firestore data while the account
+                        // still exists because security rules check the caller's uid, then
+                        // remove the Auth user, clear local prefs and leave for Login.
                         AuthRepo.reauthenticate(password)
                         ListingRepo.deleteAccountData(uid)
                         AuthRepo.deleteCurrentUser()
@@ -301,6 +330,8 @@ class SettingsActivity : AppCompatActivity() {
             .setMessage(R.string.settings_sign_out_message)
             .setPositiveButton(R.string.sign_out) { _, _ ->
                 AuthRepo.signOut()
+                // Drop the stored Browse filters so the next sign-in on this device
+                // does not inherit this account's search.
                 Prefs.clearBrowseSession(this@SettingsActivity)
                 goTo(LoginActivity::class.java)
             }
@@ -318,6 +349,8 @@ class SettingsActivity : AppCompatActivity() {
 
     private fun reportProblem() {
         val email = getString(R.string.settings_report_email)
+        // ACTION_SENDTO with a mailto: URI limits the chooser to actual email apps;
+        // ACTION_SEND would also offer chat and social apps that cannot send mail.
         val intent = Intent(Intent.ACTION_SENDTO).apply {
             data = Uri.parse("mailto:$email")
             putExtra(Intent.EXTRA_SUBJECT, getString(R.string.settings_report_subject))
@@ -326,10 +359,12 @@ class SettingsActivity : AppCompatActivity() {
         try {
             startActivity(Intent.createChooser(intent, getString(R.string.settings_report)))
         } catch (_: ActivityNotFoundException) {
+            // No email app on the device; fail with a toast rather than crashing.
             Toast.makeText(this, R.string.settings_update_failed, Toast.LENGTH_LONG).show()
         }
     }
 
+    /** Vertical stack for custom dialog content; 24dp sides match Material dialog insets. */
     private fun dialogContainer(): LinearLayout = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
         setPadding(dp(24), dp(4), dp(24), 0)
