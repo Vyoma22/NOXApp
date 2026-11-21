@@ -1,3 +1,5 @@
+// Calculates graduation-based account expiry in the campus time zone.
+
 package com.example.noxapp.auth
 
 import java.util.Calendar

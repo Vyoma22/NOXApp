@@ -1,3 +1,4 @@
+// Aggregates completed-sale ratings into seller account totals with retry-safe Firestore transactions.
 
 "use strict";
 
@@ -71,6 +72,7 @@ exports.aggregateSellerRatingOnCreate = onDocumentCreated(
       return;
     }
 
+    // Only the private account is updated; sellerProfiles is not synchronized by this trigger.
     const sellerRef = db.collection("users").doc(sellerId);
 
     const saleRef = db
@@ -154,7 +156,7 @@ exports.aggregateSellerRatingOnCreate = onDocumentCreated(
       const newAverage =
         ((oldAverage * oldCount) + stars) / newCount;
 
-      // Update the seller's public reputation summary.
+      // The account totals and deduplication marker must commit together to survive event retries.
       transaction.update(sellerRef, {
         rating: newAverage,
         ratingCount: newCount

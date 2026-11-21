@@ -1,3 +1,5 @@
+// Gates screen startup on account eligibility before allowing Firestore-backed work.
+
 package com.example.noxapp.core
 
 import androidx.appcompat.app.AppCompatActivity

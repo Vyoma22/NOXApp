@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Browse page text, condition options, and pluralized result counts. -->
 <resources>
     <string name="browse_title">Browse Items</string>
     <string name="browse_back">Back</string>

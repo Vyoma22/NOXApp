@@ -1,3 +1,5 @@
+// Renders timestamped chat bubbles aligned by the current student's sender identity.
+
 package com.example.noxapp.chat.adapters
 
 import android.text.format.DateUtils

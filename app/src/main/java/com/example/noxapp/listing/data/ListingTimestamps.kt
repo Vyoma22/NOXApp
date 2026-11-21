@@ -1,3 +1,5 @@
+// Normalizes current and legacy listing creation timestamps to epoch milliseconds.
+
 package com.example.noxapp.listing.data
 
 import com.google.firebase.Timestamp

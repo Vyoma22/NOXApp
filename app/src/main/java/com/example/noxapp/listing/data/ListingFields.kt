@@ -1,3 +1,5 @@
+// Converts raw Firestore fields into listings with safe defaults and legacy fallbacks.
+
 package com.example.noxapp.listing.data
 
 /**
@@ -37,6 +39,7 @@ object ListingFields {
             category = (fields["category"] as? String) ?: defaults.category,
             condition = (fields["condition"] as? String) ?: defaults.condition,
             description = (fields["description"] as? String) ?: defaults.description,
+            // The legacy location alias takes precedence when both field names are present.
             pickupLocation = (fields["location"] as? String)
                 ?: (fields["pickupLocation"] as? String)
                 ?: defaults.pickupLocation,

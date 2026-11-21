@@ -1,3 +1,5 @@
+// Displays a seller's public profile and searchable active and sold listings.
+
 package com.example.noxapp.profile
 
 import android.content.Context

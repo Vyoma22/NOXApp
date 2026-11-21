@@ -1,3 +1,5 @@
+// Presents the shared listing detail sheet with owner and buyer actions.
+
 package com.example.noxapp.listing.detail
 
 import android.app.Activity
@@ -296,8 +298,7 @@ object ItemDetailDialog {
         openSellerProfileOnTap(activity, dialog, row, listing, listingName)
 
         ListingRepo.getSellerProfile(listing.sellerId) { profile ->
-            // The read can complete after the sheet was dismissed; touching dead views then
-            // would leak the dialog, so bail out.
+            // Ignore late results once the seller card is no longer visible.
             if (!dialog.isShowing) return@getSellerProfile
             profile?.displayName?.takeIf { it.isNotBlank() }
                 ?.let {

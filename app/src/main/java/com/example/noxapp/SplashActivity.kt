@@ -1,3 +1,5 @@
+// Routes app launches according to the saved session and email verification state.
+
 package com.example.noxapp
 
 import android.content.Intent

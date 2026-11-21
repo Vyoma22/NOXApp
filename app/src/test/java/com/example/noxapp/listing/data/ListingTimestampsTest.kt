@@ -1,3 +1,5 @@
+// Verifies timestamp normalization from supported formats and rejection of invalid values.
+
 package com.example.noxapp.listing.data
 
 import com.google.firebase.Timestamp

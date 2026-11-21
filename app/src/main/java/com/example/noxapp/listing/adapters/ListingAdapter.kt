@@ -1,3 +1,5 @@
+// Renders reusable listing cards and favorite state in grids, lists, and carousels.
+
 package com.example.noxapp.listing.adapters
 
 import android.annotation.SuppressLint

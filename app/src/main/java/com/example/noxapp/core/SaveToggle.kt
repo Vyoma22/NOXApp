@@ -1,3 +1,5 @@
+// Coordinates optimistic listing saves with failure rollback and undo feedback.
+
 package com.example.noxapp.core
 
 import android.app.Activity
@@ -38,8 +40,7 @@ class SaveToggle(
         applyLocally(listing.id, shouldSave)
         ListingRepo.toggleSaveItem(uid, listing.id, shouldSave) { success ->
             pending.remove(listing.id)
-            // The callback can arrive after the screen is gone; touching its views then
-            // would crash, so a destroyed activity simply skips the feedback.
+            // Skip feedback after destruction; the activity lifecycle does not cancel the pending write.
             if (activity.isDestroyed) return@toggleSaveItem
             if (!success) {
                 applyLocally(listing.id, !shouldSave)

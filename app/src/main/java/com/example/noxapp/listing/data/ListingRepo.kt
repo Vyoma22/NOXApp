@@ -1,3 +1,4 @@
+// Centralizes Firebase access for listings, saved items, seller profiles, and listing media.
 
 package com.example.noxapp.listing.data
 
@@ -38,7 +39,7 @@ object ListingRepo {
     // Used by My Profile, including sold listings.
     // --------------------------------------------------
 
-    /** Whole collection, newest first. Includes sold items because My Profile must show them. */
+    /** Includes sold listings; callers sort normalized timestamps to interleave legacy and current date types. */
     fun loadAllListings(
         onSuccess: (List<Listing>) -> Unit,
         onError: (Exception) -> Unit
@@ -219,11 +220,7 @@ object ListingRepo {
     // DELETE LISTING
     // --------------------------------------------------
 
-    /**
-     * Deletes a listing and its uploaded photos.
-     * The document goes first so the listing disappears
-     * from every feed even if a storage object is gone.
-     */
+    /** Deletes the listing first, then attempts Storage cleanup for its recorded media URLs. */
     fun deleteListing(
         listing: Listing,
         onComplete: (Boolean) -> Unit
@@ -437,12 +434,7 @@ object ListingRepo {
     // DELETE ACCOUNT DATA
     // --------------------------------------------------
 
-    /** Removes the student's listings and profile documents before Firebase Auth deletes the user.
-     *
-     * The profile delete is only accepted alongside an accountDeletions marker written in the
-     * same batch. That marker is what authorizes the teardown, and it is permanent, so the
-     * profile cannot be recreated afterwards with a later graduation date.
-     */
+    /** Deletes listings and both profiles atomically with the marker required to remove users/{uid}. */
     suspend fun deleteAccountData(userId: String) {
 
         val snapshot = listingsRef

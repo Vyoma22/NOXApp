@@ -1,3 +1,5 @@
+// Binds formatted conversation summaries and unread indicators to inbox rows.
+
 package com.example.noxapp.chat.adapters
 
 import android.graphics.Typeface

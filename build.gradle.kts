@@ -1,3 +1,5 @@
+// Declares shared build plugins without applying them to the root project.
+
 plugins {
     alias(libs.plugins.android.application) apply false
     id("org.jetbrains.kotlin.android") version "2.4.0" apply false

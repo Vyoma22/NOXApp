@@ -1,3 +1,5 @@
+// Renders gallery thumbnails and highlights the externally selected media page.
+
 package com.example.noxapp.listing.media.adapters
 
 import android.annotation.SuppressLint

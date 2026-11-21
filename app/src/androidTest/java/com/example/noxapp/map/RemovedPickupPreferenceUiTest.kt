@@ -1,3 +1,5 @@
+// Verifies the removed save-pickup-preference action remains absent from the map.
+
 package com.example.noxapp.map
 
 import android.content.Context

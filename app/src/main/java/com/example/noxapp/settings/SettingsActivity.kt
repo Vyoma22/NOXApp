@@ -1,3 +1,5 @@
+// Presents device preferences, account controls, and app help and policy information.
+
 package com.example.noxapp.settings
 
 import android.content.ActivityNotFoundException

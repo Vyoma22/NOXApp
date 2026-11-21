@@ -1,3 +1,5 @@
+// Displays the student's live conversation inbox with previews and unread markers.
+
 package com.example.noxapp.chat
 
 import android.content.Intent

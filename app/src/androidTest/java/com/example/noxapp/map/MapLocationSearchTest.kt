@@ -1,3 +1,5 @@
+// Verifies place searches move the map without committing a Browse area until confirmed.
+
 package com.example.noxapp.map
 
 import android.content.Intent

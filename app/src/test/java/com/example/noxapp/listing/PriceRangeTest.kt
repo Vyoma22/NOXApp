@@ -1,3 +1,5 @@
+// Verifies Browse price-band boundaries and free-price matching.
+
 package com.example.noxapp.listing
 
 import org.junit.Assert.assertEquals

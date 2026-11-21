@@ -1,3 +1,5 @@
+// Displays the signed-in student's profile with personal, saved, and sold listing tabs.
+
 package com.example.noxapp.profile
 
 import android.content.Intent

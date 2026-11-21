@@ -1,3 +1,4 @@
+<!-- Day/night application theme with dedicated splash and fullscreen media viewer variants. -->
 <resources xmlns:tools="http://schemas.android.com/tools">
     <!-- Base application theme. -->
     <style name="Base.Theme.NOXApp" parent="Theme.Material3.DayNight.NoActionBar">

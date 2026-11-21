@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Night-mode color overrides for marketplace surfaces, controls and text. -->
 <resources>
     <!-- Dark palette. Every screen reads these names, so the theme flips without layout changes. -->
     <color name="nox_dark_green">#E6EFE9</color>

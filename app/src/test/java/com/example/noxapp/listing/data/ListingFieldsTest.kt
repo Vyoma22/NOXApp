@@ -1,3 +1,5 @@
+// Verifies listing field conversion preserves valid data and safely handles malformed documents.
+
 package com.example.noxapp.listing.data
 
 import com.google.firebase.Timestamp

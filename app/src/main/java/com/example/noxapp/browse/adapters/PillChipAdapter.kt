@@ -1,3 +1,5 @@
+// Renders expandable category filter pills for the Browse screen.
+
 package com.example.noxapp.browse.adapters
 
 import android.annotation.SuppressLint

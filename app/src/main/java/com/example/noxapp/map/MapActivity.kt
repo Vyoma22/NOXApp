@@ -1,3 +1,5 @@
+// Provides map modes for browsing listings, choosing pickup pins, and viewing pickup directions.
+
 package com.example.noxapp.map
 
 import android.Manifest
@@ -805,7 +807,7 @@ class MapActivity : AppCompatActivity(), OnMapReadyCallback {
     }
 
     override fun onStop() {
-        // Nothing asynchronous may touch views while stopped; cancel all in-flight work.
+        // Cancel location requests and geocoding jobs; Firestore reads are not cancelled here.
         cancelLocation()
         cancelSearch()
         pickLabelJob?.cancel()

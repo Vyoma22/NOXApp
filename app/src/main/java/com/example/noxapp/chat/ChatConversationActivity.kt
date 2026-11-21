@@ -1,3 +1,5 @@
+// Presents a listing conversation with messaging, sale confirmation, and seller rating controls.
+
 package com.example.noxapp.chat
 
 import android.content.Intent
@@ -187,8 +189,7 @@ class ChatConversationActivity : AppCompatActivity() {
             SaleTransactionRepository.confirmSale(
                 conversationId = conversationId,
                 onSuccess = {
-                    // Firestore callbacks can arrive after the user left the screen; touching
-                    // views or showing a Toast then would leak or crash, so every callback checks.
+                    // Ignore late confirmation feedback after this activity finishes or is destroyed.
                     if (!isFinishing && !isDestroyed) {
                         confirmSale.isEnabled = true
                         sellerCard.isVisible = false

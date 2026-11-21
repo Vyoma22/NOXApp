@@ -1,3 +1,5 @@
+// Determines listing popularity, price-drop badges, and displayed view counts.
+
 package com.example.noxapp.listing.data
 
 import kotlin.math.roundToLong

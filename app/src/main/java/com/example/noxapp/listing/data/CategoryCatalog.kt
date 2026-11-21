@@ -1,3 +1,5 @@
+// Defines the shared listing categories, icons, and category chip models.
+
 package com.example.noxapp.listing.data
 
 import com.example.noxapp.R

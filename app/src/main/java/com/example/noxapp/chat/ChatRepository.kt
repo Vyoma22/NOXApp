@@ -1,3 +1,5 @@
+// Manages Firestore conversations, messages, and read state for chat.
+
 package com.example.noxapp.chat
 
 import com.example.noxapp.listing.data.ListingRepo
@@ -176,14 +178,12 @@ object ChatRepository {
             .addOnFailureListener { onError(it) }
     }
 
-    /**
-     * Moves this student's read watermark to now, which clears their unread dot in the inbox.
-     * Fire and forget: a failed read receipt must not interrupt the conversation.
-     */
+    /** Requests a read-watermark update without surfacing failures to the conversation UI. */
     fun markConversationRead(conversationId: String) {
         val uid = FirebaseAuth.getInstance().currentUser?.uid.orEmpty()
         if (conversationId.isBlank() || uid.isBlank()) return
 
+        // The checked-in conversation rules reject lastReadAt updates, so this write may be denied.
         conversationsRef.document(conversationId)
             .update("lastReadAt.$uid", FieldValue.serverTimestamp())
     }

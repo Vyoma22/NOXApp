@@ -1,3 +1,5 @@
+# Runs JVM unit tests and a selected Android UI test suite on pushes and pull requests.
+
 name: Tests
 
 on: [push, pull_request]

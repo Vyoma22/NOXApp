@@ -1,3 +1,5 @@
+// Verifies pager snap-helper installation and settled-page callbacks.
+
 package com.example.noxapp.core
 
 import android.app.Activity

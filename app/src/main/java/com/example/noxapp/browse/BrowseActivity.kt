@@ -1,3 +1,5 @@
+// Displays the searchable listing grid with filters, sorting, and map-based radius selection.
+
 package com.example.noxapp.browse
 
 import android.Manifest

@@ -1,3 +1,5 @@
+// Verifies report emails include listing and seller details with a missing-seller fallback.
+
 package com.example.noxapp.listing.detail
 
 import com.example.noxapp.listing.data.Listing

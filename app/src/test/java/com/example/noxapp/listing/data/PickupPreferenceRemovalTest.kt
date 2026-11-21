@@ -1,3 +1,5 @@
+// Verifies removed pickup-preference writes and profile fields remain absent.
+
 package com.example.noxapp.listing.data
 
 import com.example.noxapp.profile.UserProfile

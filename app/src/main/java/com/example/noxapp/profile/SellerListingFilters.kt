@@ -1,3 +1,5 @@
+// Filters a seller's listings by ownership, search text, and category.
+
 package com.example.noxapp.profile
 
 import com.example.noxapp.listing.data.Listing

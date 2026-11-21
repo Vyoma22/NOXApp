@@ -1,3 +1,5 @@
+// Binds media pages for the listing detail gallery and fullscreen viewer.
+
 package com.example.noxapp.listing.media.adapters
 
 import android.view.LayoutInflater

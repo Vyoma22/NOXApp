@@ -1,3 +1,5 @@
+// Guides students through email verification, resend requests, and account switching.
+
 package com.example.noxapp.auth
 
 import android.os.Bundle

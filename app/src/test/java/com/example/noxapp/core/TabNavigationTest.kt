@@ -1,3 +1,5 @@
+// Verifies shared tab destinations, selection behavior, and activity reuse policy.
+
 package com.example.noxapp.core
 
 import android.app.Activity

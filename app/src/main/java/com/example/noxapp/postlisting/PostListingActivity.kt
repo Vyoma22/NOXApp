@@ -1,3 +1,5 @@
+// Handles listing creation and editing, including media uploads and pickup location selection.
+
 package com.example.noxapp.postlisting
 
 import android.Manifest

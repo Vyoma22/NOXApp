@@ -1,3 +1,5 @@
+// Reads seller ratings and atomically records a buyer's review with sale completion.
+
 package com.example.noxapp.chat
 
 import com.google.firebase.auth.FirebaseAuth
@@ -20,14 +22,7 @@ data class SellerRatingRecord(
     val review: String = ""
 )
 
-/**
- * Reads and writes seller ratings, and finishes the sale in the same atomic step.
- *
- * Only the buyer of an AWAITING_RATING sale may rate, and only once. The seller's public average
- * and rating count are NOT updated here: a Cloud Function triggered on the new sellerRatings
- * document recomputes them with admin rights, because clients are not allowed to write another
- * student's reputation fields.
- */
+/** Saves buyer ratings and completes sales atomically; account rating totals are aggregated by the backend. */
 object SellerRatingRepository {
 
     private val db by lazy { FirebaseFirestore.getInstance() }
@@ -145,8 +140,7 @@ object SellerRatingRepository {
                 throw Exception("This purchase has already been rated")
             }
 
-            // Creating this document is also the trigger for the backend function that folds
-            // the stars into the seller's average rating and rating count.
+            // The trigger aggregates into users/{sellerId}, not the separate sellerProfiles projection.
             transaction.set(
                 ratingRef,
                 mapOf(

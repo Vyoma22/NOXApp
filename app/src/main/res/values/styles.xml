@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Shared styles for navigation indicators, settings labels, browse filters, and activity transitions. -->
 <resources>
     <!-- Five tabs leave 72dp per item; Material's 64dp pill plus its 8dp margins
          touches both edges, so the last pill is clipped. A narrower pill stays round. -->

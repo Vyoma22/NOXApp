@@ -1,3 +1,5 @@
+// Verifies popularity thresholds, whole-dollar price drops, and buyer view-count display.
+
 package com.example.noxapp.listing.data
 
 import org.junit.Assert.assertEquals

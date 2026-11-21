@@ -1,3 +1,5 @@
+// Validates required listing form fields and parses entered prices.
+
 package com.example.noxapp.postlisting
 
 /**

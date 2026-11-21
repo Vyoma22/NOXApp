@@ -1,3 +1,5 @@
+// Provides shared activity navigation, window inset handling, and reusable view helpers.
+
 package com.example.noxapp.core
 
 import android.app.Activity

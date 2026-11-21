@@ -1,3 +1,5 @@
+// Shares bottom-tab navigation, selection handling, and chat unread badges.
+
 package com.example.noxapp.core
 
 import android.app.Activity

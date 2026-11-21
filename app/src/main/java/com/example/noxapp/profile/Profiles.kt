@@ -1,3 +1,5 @@
+// Defines separate private account and public seller profile models.
+
 package com.example.noxapp.profile
 
 import com.google.firebase.Timestamp

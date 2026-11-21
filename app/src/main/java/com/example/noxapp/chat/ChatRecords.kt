@@ -1,3 +1,5 @@
+// Defines Firestore records for listing conversations and their messages.
+
 package com.example.noxapp.chat
 
 import com.google.firebase.Timestamp

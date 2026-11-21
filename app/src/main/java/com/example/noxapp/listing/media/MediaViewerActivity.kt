@@ -1,3 +1,5 @@
+// Displays listing photos in a fullscreen pager starting at the selected image.
+
 package com.example.noxapp.listing.media
 
 import android.graphics.Color

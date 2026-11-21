@@ -1,3 +1,5 @@
+// Supplies campus coordinates and fallback locations for listing pins.
+
 package com.example.noxapp.listing.data
 
 /**

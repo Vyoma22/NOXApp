@@ -1,3 +1,4 @@
+<!-- Debug manifest override allowing cleartext network traffic. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <application

@@ -1,3 +1,5 @@
+// Shares media type detection, thumbnail loading, and fullscreen video playback.
+
 package com.example.noxapp.listing.media
 
 import android.app.Dialog
@@ -101,10 +103,7 @@ object MediaHelper {
             return
         }
 
-        // Try companion "_thumb.jpg" first; if missing (older videos), fall back to extracting frame from video URL
-        // The upload flow stores "<name>_thumb.jpg" beside each video. The regex swaps only
-        // the extension before the query string, so the Firebase download token survives and
-        // the thumbnail URL stays authorised.
+        // The sibling thumbnail may need a different Storage token; failed loads fall back to frame extraction.
         val thumbUrl = url.replaceFirst(
             Regex("\\.(mp4|mov|webm|mkv|avi|3gp)(?=\\?|$)", RegexOption.IGNORE_CASE),
             "_thumb.jpg"
@@ -130,8 +129,7 @@ object MediaHelper {
             return
         }
 
-        // applicationContext, not the view's Activity: the coroutine may outlive the screen,
-        // and holding an Activity here would leak it.
+        // Use applicationContext for resolver access; the coroutine still retains imageView until it finishes.
         val appContext = imageView.context.applicationContext
         CoroutineScope(Dispatchers.IO).launch {
             // MediaMetadataRetriever does disk/network IO and throws on unreachable or corrupt

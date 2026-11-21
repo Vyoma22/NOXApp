@@ -1,3 +1,5 @@
+// Collects and validates the buyer's seller rating after purchase confirmation.
+
 package com.example.noxapp.chat
 
 import android.content.Context

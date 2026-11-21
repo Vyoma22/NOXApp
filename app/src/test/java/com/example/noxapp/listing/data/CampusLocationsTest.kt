@@ -1,3 +1,5 @@
+// Verifies stored listing coordinates take precedence and missing pins use campus fallbacks.
+
 package com.example.noxapp.listing.data
 
 import org.junit.Assert.assertEquals

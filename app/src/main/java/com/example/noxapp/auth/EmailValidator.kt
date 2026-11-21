@@ -1,9 +1,4 @@
-/**
- * Email Validator
- * Decides whether student is from Ontech or Durham college.
- *
- * This gives feedback in the app
- * */
+// Validates school email domains and resolves their campus names.
 
 package com.example.noxapp.auth
 

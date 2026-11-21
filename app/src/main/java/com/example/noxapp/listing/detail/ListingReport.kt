@@ -1,3 +1,5 @@
+// Formats listing details into report email subject and body templates.
+
 package com.example.noxapp.listing.detail
 
 import com.example.noxapp.listing.data.Listing

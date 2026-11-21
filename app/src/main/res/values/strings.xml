@@ -1,3 +1,4 @@
+<!-- Shared app text for navigation, marketplace screens, account actions, and status messages. -->
 <resources>
     <string name="app_name">NOX</string>
     <string name="home_welcome">Welcome!</string>

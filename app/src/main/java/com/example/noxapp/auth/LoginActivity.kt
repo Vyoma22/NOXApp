@@ -1,3 +1,5 @@
+// Handles student sign-in, password resets, and access-based routing.
+
 package com.example.noxapp.auth
 
 import android.content.Intent

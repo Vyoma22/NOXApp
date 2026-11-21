@@ -1,3 +1,5 @@
+// Verifies Browse layout accessibility, initial view state, and category pill behavior.
+
 package com.example.noxapp.browse
 
 import android.view.ContextThemeWrapper

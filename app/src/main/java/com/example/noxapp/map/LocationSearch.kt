@@ -1,3 +1,5 @@
+// Resolves place searches and pickup labels through Android's geocoder off the main thread.
+
 package com.example.noxapp.map
 
 import android.content.Context
@@ -18,7 +20,7 @@ object LocationSearch {
     @Suppress("DEPRECATION")
     suspend fun find(context: Context, query: String): List<Address> {
         if (!Geocoder.isPresent()) throw IOException("Geocoder unavailable")
-        // applicationContext outlives the calling Activity, so a slow lookup cannot leak it.
+        // The Geocoder needs only the application context during its blocking lookup.
         val geocoder = Geocoder(context.applicationContext, Locale.getDefault())
         val addresses = withContext(Dispatchers.IO) {
             geocoder.getFromLocationName(query, 5).orEmpty()
@@ -32,8 +34,7 @@ object LocationSearch {
     /** Turns the pin's coordinates into a human-readable pickup label. */
     @Suppress("DEPRECATION")
     suspend fun reverse(context: Context, latitude: Double, longitude: Double): String? {
-        // Returns null instead of throwing: a failed reverse lookup is not an error for the
-        // caller, which falls back to the generic "Pinned map location" label.
+        // No geocoder service yields no label; lookup failures can still throw from the IO block.
         if (!Geocoder.isPresent()) return null
         val geocoder = Geocoder(context.applicationContext, Locale.getDefault())
         val addresses = withContext(Dispatchers.IO) {

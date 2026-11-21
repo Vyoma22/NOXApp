@@ -1,3 +1,5 @@
+// Verifies listing detail rendering, dismissal, and photo gallery paging controls.
+
 package com.example.noxapp.listing.detail
 
 import androidx.test.core.app.ActivityScenario

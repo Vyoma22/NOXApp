@@ -1,3 +1,5 @@
+// Defines Browse filter options and applies in-memory listing matching, distance, and sorting.
+
 package com.example.noxapp.listing
 
 import android.location.Location

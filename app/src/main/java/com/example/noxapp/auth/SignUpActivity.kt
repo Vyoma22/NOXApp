@@ -1,3 +1,5 @@
+// Validates student registration details and starts email verification.
+
 package com.example.noxapp.auth
 
 import android.os.Bundle

@@ -1,3 +1,5 @@
+// Verifies map area results, state restoration, navigation, and control reachability.
+
 package com.example.noxapp.map
 
 import android.app.Activity

@@ -1,3 +1,4 @@
+// Defines sale stages and transaction records for buyer-seller exchanges.
 
 package com.example.noxapp.chat
 

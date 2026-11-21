@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Background state selector for checked and unchecked listing condition chips. -->
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
     <!-- Selected: solid brand green, legible white label in both light and dark themes. -->
     <item android:state_checked="true">

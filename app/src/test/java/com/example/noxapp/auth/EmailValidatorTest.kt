@@ -1,3 +1,5 @@
+// Verifies school email acceptance, school mapping, and rejection of invalid or lookalike domains.
+
 package com.example.noxapp.auth
 
 import org.junit.Assert.assertEquals

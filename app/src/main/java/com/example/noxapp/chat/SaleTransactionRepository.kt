@@ -1,3 +1,4 @@
+// Coordinates seller handover and buyer receipt confirmations through Firestore transactions.
 
 package com.example.noxapp.chat
 

@@ -1,3 +1,5 @@
+// Manages Firebase authentication, student profiles, and account access eligibility.
+
 package com.example.noxapp.auth
 
 import com.google.firebase.Timestamp

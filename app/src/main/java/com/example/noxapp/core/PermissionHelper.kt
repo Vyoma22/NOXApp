@@ -1,3 +1,5 @@
+// Shares runtime permission checks and denial recovery dialogs across screens.
+
 package com.example.noxapp.core
 
 import android.app.Activity

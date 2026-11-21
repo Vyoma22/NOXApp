@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Authentication theme and reusable styles for form fields, buttons, and notices. -->
 <resources>
     <!-- Theme for the auth screens only (applied in LoginActivity / SignUpActivity / VerifyEmailActivity).
          Builds on the app theme so team-wide settings still apply, then pins the light cream look. -->

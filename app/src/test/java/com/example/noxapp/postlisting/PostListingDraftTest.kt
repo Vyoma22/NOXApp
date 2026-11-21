@@ -1,3 +1,5 @@
+// Verifies listing draft media, camera state, and pickup pins survive activity recreation.
+
 package com.example.noxapp.postlisting
 
 import android.app.Application

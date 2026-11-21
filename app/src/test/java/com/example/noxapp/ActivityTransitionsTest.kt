@@ -1,3 +1,5 @@
+// Verifies instant activity transitions in both themes while preserving bottom-sheet animations.
+
 package com.example.noxapp
 
 import android.app.Application

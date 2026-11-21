@@ -1,3 +1,5 @@
+// Verifies pickup labels select matching buildings or the trailing custom entry.
+
 package com.example.noxapp.postlisting
 
 import org.junit.Assert.assertEquals

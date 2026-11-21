@@ -1,3 +1,5 @@
+// Verifies combined Browse filters, location fallbacks, and sorting without input mutation.
+
 package com.example.noxapp.listing
 
 import com.example.noxapp.listing.data.Listing

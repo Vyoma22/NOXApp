@@ -1,3 +1,5 @@
+// Verifies restored search text, clear-button visibility, and query-change callbacks.
+
 package com.example.noxapp.core
 
 import android.app.Activity

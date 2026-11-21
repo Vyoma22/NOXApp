@@ -1,3 +1,5 @@
+// Verifies seller ownership filtering, sold-list partitioning, and search/category matching.
+
 package com.example.noxapp.profile
 
 import com.example.noxapp.listing.data.Listing

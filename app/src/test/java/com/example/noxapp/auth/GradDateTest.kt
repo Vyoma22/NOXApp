@@ -1,3 +1,5 @@
+// Verifies graduation expiry at the next month's start in Toronto, including year rollover.
+
 package com.example.noxapp.auth
 
 import org.junit.Assert.assertEquals

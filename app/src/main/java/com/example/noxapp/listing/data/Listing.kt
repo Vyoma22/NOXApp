@@ -1,3 +1,5 @@
+// Defines the listing model and shared price-label formatting.
+
 package com.example.noxapp.listing.data
 
 /**

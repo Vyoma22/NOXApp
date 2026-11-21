@@ -1,3 +1,5 @@
+// Maps Firebase authentication and database failures to student-facing messages.
+
 package com.example.noxapp.auth
 
 import com.google.firebase.FirebaseNetworkException

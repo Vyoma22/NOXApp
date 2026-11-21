@@ -1,3 +1,5 @@
+// Verifies Browse session persistence, account isolation, and complete clearing.
+
 package com.example.noxapp.core
 
 import android.content.Context

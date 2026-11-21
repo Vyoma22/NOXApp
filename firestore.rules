@@ -1,3 +1,4 @@
+// Firestore access policies for student accounts, listings, conversations and sale completion.
 
 rules_version = '2';
 service cloud.firestore {
@@ -12,7 +13,7 @@ service cloud.firestore {
       return signedIn() && request.auth.uid == userId;
     }
 
-    // Must belong to verified Ontario Tech or Durham College domains
+    // Restrict campus domains here; email verification is checked separately.
     function hasStudentEmail() {
       return signedIn()
         && request.auth.token.email.matches('.*@(ontariotechu[.]net|dcmail[.]ca)');
@@ -209,7 +210,7 @@ service cloud.firestore {
           )
         );
 
-      // Deletion remains seller-only, except while a sale is pending.
+      // Pending sales cannot be deleted, even by the seller.
       allow delete: if isActiveStudent()
         && resource.data.sellerId == request.auth.uid
         && resource.data.get('salePending', false) == false;
@@ -221,6 +222,7 @@ service cloud.firestore {
           /databases/$(database)/documents/saleLocks/$(listingId)
         ).data;
 
+        // Compare pre-commit and post-commit states so completion cannot be authorized by a separate write.
         let saleBefore = get(
           /databases/$(database)/documents/saleTransactions/$(lock.conversationId)
         ).data;
@@ -284,7 +286,7 @@ service cloud.firestore {
       allow list: if isActiveStudent()
         && request.auth.uid in resource.data.participantIds;
 
-      // A buyer can create a chat for an available listing.
+      // Creation excludes lastSenderId and lastReadAt; updates may retain these fields but cannot change them.
       allow create: if isActiveStudent()
         && request.resource.data.keys().hasAll([
           'listingId', 'buyerId', 'sellerId',

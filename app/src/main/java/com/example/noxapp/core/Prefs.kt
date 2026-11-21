@@ -1,3 +1,5 @@
+// Persists device preferences and account-scoped Browse session state.
+
 package com.example.noxapp.core
 
 import android.content.Context

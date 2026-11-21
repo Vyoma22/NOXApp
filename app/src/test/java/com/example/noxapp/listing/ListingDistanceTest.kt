@@ -1,3 +1,5 @@
+// Verifies listing distance calculations against known geodesic values and symmetry.
+
 package com.example.noxapp.listing
 
 import org.junit.Assert.assertEquals

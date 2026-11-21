@@ -1,3 +1,5 @@
+// Displays Home's searchable category feed with featured and recent listing carousels.
+
 package com.example.noxapp.home
 
 import android.Manifest

@@ -1,3 +1,5 @@
+// Android app build settings, local Maps key injection, dependencies and test configuration.
+
 import java.util.Properties
 
 plugins {
@@ -24,6 +26,7 @@ android {
         versionName = "1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        // Inject the machine-local key so it does not need to be committed in the manifest.
         manifestPlaceholders["MAPS_API_KEY"] = localProperties.getProperty("MAPS_API_KEY", "")
     }
 
@@ -38,6 +41,7 @@ android {
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11
     }
+    // Robolectric inflates the real layouts and themes during local JVM tests.
     testOptions { unitTests.isIncludeAndroidResources = true }
 }
 

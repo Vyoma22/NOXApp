@@ -1,3 +1,5 @@
+// Renders Home's category chips and their single-selection state.
+
 package com.example.noxapp.home.adapters
 
 import android.annotation.SuppressLint

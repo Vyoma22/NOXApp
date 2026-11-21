@@ -1,3 +1,5 @@
+// Maps stored pickup labels to campus building or custom-location spinner entries.
+
 package com.example.noxapp.postlisting
 
 /**

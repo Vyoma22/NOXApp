@@ -1,3 +1,5 @@
+// Synchronizes the listing detail gallery's pager, thumbnails, arrows, and counter.
+
 package com.example.noxapp.listing.media
 
 import android.app.Activity

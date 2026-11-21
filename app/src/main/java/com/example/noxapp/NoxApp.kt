@@ -1,3 +1,4 @@
+// Initializes the Firebase backend and saved app theme at process startup.
 
 package com.example.noxapp
 

@@ -1,3 +1,5 @@
+// Verifies required listing fields, price validation, and form-ordered error reporting.
+
 package com.example.noxapp.postlisting
 
 import org.junit.Assert.assertEquals
