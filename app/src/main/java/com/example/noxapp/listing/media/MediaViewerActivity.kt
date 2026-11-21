@@ -53,6 +53,8 @@ class MediaViewerActivity : AppCompatActivity() {
         }
         setContentView(R.layout.activity_media_viewer)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            // Android 10+ otherwise paints a translucent scrim behind a transparent nav bar
+            // for contrast; disabling it keeps the viewer pure black.
             window.isNavigationBarContrastEnforced = false
         }
 
@@ -69,6 +71,9 @@ class MediaViewerActivity : AppCompatActivity() {
         pager.itemAnimator = null
         pager.onPageSnapped(pagerLayoutManager) { showPosition(it) }
 
+        // The index comes from another screen's intent; clamp it so a stale value (the roll
+        // shrank in between) cannot crash. scrollToPosition jumps instantly rather than
+        // animating through every photo before the tapped one.
         val startIndex = intent.getIntExtra(EXTRA_START_INDEX, 0)
             .coerceIn(0, imageUrls.lastIndex)
         showPosition(startIndex)
@@ -91,6 +96,8 @@ class MediaViewerActivity : AppCompatActivity() {
         val close = findViewById<ImageButton>(R.id.viewerClose)
         val closeParams = close.layoutParams as FrameLayout.LayoutParams
         val counterParams = counter.layoutParams as FrameLayout.LayoutParams
+        // Base margins are captured once outside the listener: insets can be dispatched
+        // repeatedly, and adding to already-inflated margins would grow them every pass.
         val closeTop = closeParams.topMargin
         val closeEnd = closeParams.marginEnd
         val counterBottom = counterParams.bottomMargin

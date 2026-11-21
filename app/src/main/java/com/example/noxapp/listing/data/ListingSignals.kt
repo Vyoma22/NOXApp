@@ -26,10 +26,15 @@ object ListingSignals {
      */
     fun priceDropAmount(listing: Listing): Long? {
         val previousPrice = listing.previousPrice ?: return null
+        // NaN or infinity from a malformed document must never produce a badge.
         if (!previousPrice.isFinite() || !listing.price.isFinite()) return null
         if (previousPrice <= listing.price) return null
 
+        // Work in integer cents: binary doubles make values like 20.00 - 19.99 come out as
+        // 0.010000000000001, so rounding once here keeps the comparison and division exact.
         val dropCents = ((previousPrice - listing.price) * 100).roundToLong()
+        // Under a full dollar of savings is not worth a badge (and integer division below
+        // would truncate it to 0 anyway).
         if (dropCents < 100) return null
         return dropCents / 100
     }

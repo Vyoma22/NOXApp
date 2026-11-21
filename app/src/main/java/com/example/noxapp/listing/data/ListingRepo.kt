@@ -11,8 +11,16 @@ import com.google.firebase.storage.FirebaseStorage
 import kotlinx.coroutines.tasks.await
 import java.lang.Exception
 
+/**
+ * The single gateway to Firestore and Storage for listings, saved items and seller profiles.
+ * Screens call it instead of touching Firebase directly, so query shapes and write rules live
+ * in one place. Feed reads use callbacks (they feed straight into UI listeners); form flows
+ * that must wait for a write are suspend functions.
+ */
 object ListingRepo {
 
+    // lazy keeps Firebase initialisation off the app-start path until the first screen
+    // actually needs the database.
     private val db: FirebaseFirestore by lazy {
         FirebaseFirestore.getInstance()
     }
@@ -30,6 +38,7 @@ object ListingRepo {
     // Used by My Profile, including sold listings.
     // --------------------------------------------------
 
+    /** Whole collection, newest first. Includes sold items because My Profile must show them. */
     fun loadAllListings(
         onSuccess: (List<Listing>) -> Unit,
         onError: (Exception) -> Unit
@@ -52,12 +61,16 @@ object ListingRepo {
     // Hide sold items from Home, Browse, and Map.
     // --------------------------------------------------
 
+    /** The buy-side feed: everything a student can still purchase. */
     fun loadPublicListings(
         onSuccess: (List<Listing>) -> Unit,
         onError: (Exception) -> Unit
     ) {
         loadAllListings(
             onSuccess = { listings ->
+                // Filtered in memory on purpose: a Firestore whereEqualTo("sold", false)
+                // would silently drop legacy documents that have no sold field at all,
+                // while the model default (false) keeps them visible here.
                 onSuccess(
                     listings.filter { listing ->
                         !listing.sold && !listing.salePending
@@ -100,6 +113,10 @@ object ListingRepo {
     suspend fun updateListing(listing: Listing) {
         listingsRef.document(listing.id)
             .update(
+                // update() with a map touches only these keys; unlike set(), it leaves every
+                // other field (viewCount, sold, salePending, createdAt) exactly as the server
+                // has it. previousPrice is form-owned because the price-drop signal is derived
+                // from the edit itself.
                 mapOf(
                     "title" to listing.title,
                     "price" to listing.price,
@@ -129,10 +146,18 @@ object ListingRepo {
      *
      * The document is written as an explicit field map
      * instead of serialising the data class.
+     * Serialising would write createdAt from the phone's
+     * clock (a Long cannot carry the server sentinel) and
+     * would bake in defaults for signal fields the server
+     * should own. The map also lets viewCount and
+     * previousPrice start absent, so ListingFields supplies
+     * their defaults on read.
      * Edits keep using updateListing.
      */
     suspend fun createListing(listing: Listing): String {
 
+        // document() with no argument generates the id on the client, so it can be stored
+        // inside the document and returned to the caller without a second read.
         val docRef = listingsRef.document()
 
         docRef.set(
@@ -149,7 +174,10 @@ object ListingRepo {
                 "sellerName" to listing.sellerName,
                 "featured" to listing.featured,
                 "sold" to listing.sold,
+                // A brand-new listing can never be mid-sale.
                 "salePending" to false,
+                // Server clock, not the phone's: device clocks drift and can be changed by
+                // the user, which would corrupt the newest-first ordering across devices.
                 "createdAt" to FieldValue.serverTimestamp(),
                 "latitude" to listing.latitude,
                 "longitude" to listing.longitude
@@ -182,6 +210,8 @@ object ListingRepo {
                 "viewCount",
                 FieldValue.increment(1)
             )
+            // Failures are swallowed deliberately: update() fails if the listing was just
+            // deleted, and losing one view must never interrupt the buyer's browsing.
             .addOnFailureListener { }
     }
 
@@ -203,6 +233,10 @@ object ListingRepo {
 
                 val storage = FirebaseStorage.getInstance()
 
+                // Storage cleanup is best-effort: getReferenceFromUrl throws for URLs that
+                // are not Firebase Storage links (legacy external images), and one bad URL
+                // must not abort the rest. An orphaned file is cheaper than a listing the
+                // seller cannot delete, so success is reported once the document is gone.
                 listing.imageUrls.forEach { url ->
                     runCatching {
                         storage.getReferenceFromUrl(url).delete()
@@ -248,6 +282,8 @@ object ListingRepo {
                     val profile =
                         doc.toObject(UserProfile::class.java)
 
+                    // The document id is the authoritative uid; toObject cannot fill it in
+                    // because it is the document's name, not a stored field.
                     profile?.uid = doc.id
 
                     onResult(profile)
@@ -282,6 +318,8 @@ object ListingRepo {
                     return@addOnSuccessListener
                 }
                 val defaults = SellerProfile()
+                // Safe cast per field for the same reason as ListingFields: a malformed
+                // public document must degrade to defaults, not crash the detail sheet.
                 onResult(
                     SellerProfile(
                         uid = doc.id,
@@ -312,6 +350,8 @@ object ListingRepo {
      */
     fun ensureSellerProfile(userId: String) {
         val publicRef = db.collection("sellerProfiles").document(userId)
+        // Every failure listener here is empty by design: this is a background repair, and
+        // the listing screen already works from the name stored on the listing itself.
         publicRef.get()
             .addOnSuccessListener { doc ->
                 if (doc.exists()) return@addOnSuccessListener
@@ -334,6 +374,7 @@ object ListingRepo {
     // SAVE / UNSAVE LISTINGS
     // --------------------------------------------------
 
+    /** Adds or removes one saved listing id on the user's account document. */
     fun toggleSaveItem(
         userId: String,
         itemId: String,
@@ -343,6 +384,9 @@ object ListingRepo {
         val userDoc =
             db.collection("users").document(userId)
 
+        // arrayUnion/arrayRemove are atomic server-side transforms: two devices toggling at
+        // once cannot clobber each other's saves the way a read-modify-write of the whole
+        // array would, and union never inserts a duplicate id.
         val updateOperation = if (shouldSave) {
 
             FieldValue.arrayUnion(itemId)
@@ -368,6 +412,7 @@ object ListingRepo {
     // GET SAVED LISTING IDS
     // --------------------------------------------------
 
+    /** Ids the user has hearted. Accounts that never saved anything have no array, hence []. */
     fun getSavedItemIds(
         userId: String,
         onResult: (List<String>) -> Unit
@@ -405,6 +450,9 @@ object ListingRepo {
             .get()
             .await()
 
+        // One batch so the teardown is atomic: either every document is deleted and the
+        // marker exists, or nothing changes. A partial delete would leave data behind that
+        // the owner-only rules can no longer remove once Auth deletes the user.
         val batch = db.batch()
 
         snapshot.documents.forEach {

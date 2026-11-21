@@ -20,6 +20,8 @@ object ListingFields {
         // One source of truth for the defaults: the model itself.
         val defaults = Listing()
 
+        // Firestore arrays arrive as List<*>; keep only the String entries so one bad element
+        // cannot poison the whole gallery.
         val images = (fields["imageUrls"] as? List<*>)
             ?.mapNotNull { it as? String }
             .orEmpty()
@@ -28,6 +30,9 @@ object ListingFields {
             id = id,
             title = (fields["title"] as? String).orEmpty()
                 .ifBlank { (fields["name"] as? String).orEmpty() },
+            // Numbers are cast to Number, not Double: Firestore hands back Long or Double
+            // depending on how the value was written, and a direct Double cast would drop
+            // whole-number prices to the default.
             price = (fields["price"] as? Number)?.toDouble() ?: defaults.price,
             category = (fields["category"] as? String) ?: defaults.category,
             condition = (fields["condition"] as? String) ?: defaults.condition,

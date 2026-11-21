@@ -9,11 +9,16 @@ import androidx.recyclerview.widget.RecyclerView
 import com.example.noxapp.R
 import com.example.noxapp.listing.media.MediaHelper
 
+/**
+ * The thumbnail strip under the detail sheet's pager. Selection is driven from outside via
+ * [setSelected] (the gallery owns the current page); taps only report the position upward.
+ */
 class MediaThumbAdapter(
     private val imageUrls: List<String>,
     private val onThumbClick: (position: Int) -> Unit
 ) : RecyclerView.Adapter<MediaThumbAdapter.ThumbViewHolder>() {
 
+    /** Holds one small preview image in the strip. */
     class ThumbViewHolder(view: View) : RecyclerView.ViewHolder(view) {
         val image: ImageView = view.findViewById(R.id.mediaThumbImage)
     }
@@ -30,6 +35,8 @@ class MediaThumbAdapter(
         val selected = position == selectedPosition
 
         MediaHelper.loadThumbnail(holder.image, imageUrls[position])
+        // The current page is marked twice: a border drawable plus full opacity, while other
+        // thumbs dim to 0.55, so the selection reads at a glance even on small images.
         holder.itemView.setBackgroundResource(
             if (selected) R.drawable.bg_media_thumb_selected else R.drawable.bg_media_thumb_normal
         )
@@ -42,8 +49,10 @@ class MediaThumbAdapter(
 
     override fun getItemCount(): Int = imageUrls.size
 
+    /** Moves the highlight; only the two affected thumbs rebind, so the strip never flickers. */
     @SuppressLint("NotifyDataSetChanged")
     fun setSelected(position: Int) {
+        // Snapping to the already-selected page is a no-op, avoiding pointless rebinds.
         if (position == selectedPosition) return
         val previous = selectedPosition
         selectedPosition = position

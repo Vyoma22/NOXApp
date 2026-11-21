@@ -8,6 +8,11 @@ import androidx.recyclerview.widget.RecyclerView
 import com.example.noxapp.R
 import com.example.noxapp.listing.media.MediaHelper
 
+/**
+ * One full-size media page per URL, shared by the detail sheet's pager and the fullscreen
+ * viewer. The layout, description text and background are parameters so both screens reuse
+ * the same adapter; [onPhotoClick] is null in the viewer, where tapping a page does nothing.
+ */
 class MediaPagerAdapter(
     imageUrls: List<String>,
     private val pageLayout: Int = R.layout.item_media_page,
@@ -16,10 +21,12 @@ class MediaPagerAdapter(
     private val onPhotoClick: ((position: Int) -> Unit)? = null
 ) : RecyclerView.Adapter<MediaPagerAdapter.PageViewHolder>() {
 
+    /** Holds the single full-bleed ImageView that makes up one page. */
     class PageViewHolder(view: View) : RecyclerView.ViewHolder(view) {
         val image: ImageView = view.findViewById(R.id.mediaPageImage)
     }
 
+    // Blank URLs from legacy documents never become a dead page.
     private val imageUrls: List<String> = imageUrls.filter { it.isNotBlank() }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): PageViewHolder {
@@ -37,6 +44,8 @@ class MediaPagerAdapter(
             imageUrls.size
         )
         MediaHelper.loadThumbnail(holder.image, url)
+        // Passing null when there is no callback clears any click action a recycled view
+        // might still carry from a previous binding.
         holder.image.setOnClickListener(
             onPhotoClick?.let { click -> View.OnClickListener { click(position) } }
         )

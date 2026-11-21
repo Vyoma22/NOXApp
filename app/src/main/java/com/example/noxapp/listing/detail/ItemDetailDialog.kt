@@ -38,7 +38,13 @@ import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.firebase.auth.FirebaseAuth
 
+/**
+ * Builds and shows the bottom sheet for one listing from any screen (Home, Browse, Map,
+ * profile). It decides which controls the viewer gets: owners see edit/delete, buyers see
+ * message/report. Stateless on purpose, so every feed opens the exact same sheet.
+ */
 object ItemDetailDialog {
+    /** Shows the sheet; [onListingChanged] lets the host refresh its feed after a delete. */
     fun show(
         activity: Activity,
         listing: Listing,
@@ -50,6 +56,10 @@ object ItemDetailDialog {
 
         val scrollView = dialog.findViewById<ScrollView>(R.id.detailScroll)
         if (scrollView != null) {
+            // The sheet draws edge-to-edge behind the navigation bar, so its inset is added
+            // to the scroll view's bottom padding or the last buttons hide under the gesture
+            // bar. The base padding is captured once because insets can be dispatched more
+            // than once; adding to the current padding each time would grow it repeatedly.
             val baseBottomPadding = scrollView.paddingBottom
             ViewCompat.setOnApplyWindowInsetsListener(scrollView) { view, insets ->
                 val navBarBottom = insets.getInsets(WindowInsetsCompat.Type.systemBars()).bottom
@@ -59,6 +69,8 @@ object ItemDetailDialog {
         }
 
         dialog.setOnShowListener {
+            // The behavior only exists once the sheet is shown. skipCollapsed makes a downward
+            // swipe dismiss the sheet instead of stopping at a half-height collapsed state.
             dialog.behavior.apply {
                 skipCollapsed = true
                 state = BottomSheetBehavior.STATE_EXPANDED
@@ -77,8 +89,12 @@ object ItemDetailDialog {
 
         dialog.findViewById<ImageButton>(R.id.detailClose)?.setOnClickListener { dialog.dismiss() }
 
+        // A blank sellerId (legacy listing) must never count as the owner, even when signed
+        // out, or a stranger would get the edit and delete buttons.
         val isOwner = listing.sellerId.isNotBlank() &&
                 listing.sellerId == FirebaseAuth.getInstance().currentUser?.uid
+        // Once a sale is agreed or completed the listing is locked: editing could change the
+        // price or photos out from under the buyer.
         val isLockedForSale = listing.sold || listing.salePending
         dialog.findViewById<ViewGroup>(R.id.ownerActions)?.isVisible = isOwner
         bindViewCount(activity, dialog, listing, isOwner)
@@ -131,12 +147,16 @@ object ItemDetailDialog {
                 return@setOnClickListener
             }
 
+            // Disabled while the conversation is created so a double tap cannot launch two
+            // chat screens or race two create calls.
             messageSellerButton.isEnabled = false
 
             ChatRepository.createOrOpenConversation(
                 listingId = listing.id,
                 onSuccess = { conversationId ->
                     messageSellerButton.isEnabled = true
+                    // The Firestore callback can land after the user left the screen;
+                    // starting an Activity from a finishing/destroyed one is not safe.
                     if (!activity.isFinishing && !activity.isDestroyed) {
                         val intent = Intent(
                             activity,
@@ -170,11 +190,14 @@ object ItemDetailDialog {
             bodyFormat = activity.getString(R.string.listing_report_body_format)
         )
         val inbox = activity.getString(R.string.settings_report_email)
+        // ACTION_SENDTO with a mailto: URI limits the chooser to actual email apps, so the
+        // report cannot end up in a generic share target.
         val emailIntent = Intent(Intent.ACTION_SENDTO).apply {
             data = Uri.parse("mailto:$inbox")
             putExtra(Intent.EXTRA_SUBJECT, report.subject(listing))
             putExtra(Intent.EXTRA_TEXT, report.body(listing))
         }
+        // Devices with no email client throw ActivityNotFoundException; explain instead of crash.
         runCatching {
             activity.startActivity(
                 Intent.createChooser(emailIntent, activity.getString(R.string.listing_report_chooser))
@@ -190,6 +213,7 @@ object ItemDetailDialog {
 
         val previousPriceView = dialog.findViewById<TextView>(R.id.detailPreviousPrice)
         val previousPrice = listing.previousPrice
+        // Only a strictly higher previous price is a real drop; a price raise shows nothing.
         if (previousPrice == null || previousPrice <= listing.price) {
             previousPriceView.isVisible = false
             return
@@ -198,6 +222,7 @@ object ItemDetailDialog {
         previousPriceView.text = oldPrice
         previousPriceView.paintFlags =
             previousPriceView.paintFlags or Paint.STRIKE_THRU_TEXT_FLAG
+        // TalkBack cannot convey a strikethrough, so the description spells out both prices.
         previousPriceView.contentDescription =
             activity.getString(R.string.detail_previous_price, oldPrice, newPrice)
         previousPriceView.isVisible = true
@@ -208,18 +233,24 @@ object ItemDetailDialog {
         dialog.findViewById<TextView>(R.id.detailViewCount).text = if (views == 0L) {
             activity.getString(R.string.detail_views_none)
         } else {
+            // The count is passed twice: once to select the plural form, once as the format
+            // argument that fills the placeholder in that form.
             activity.resources.getQuantityString(
                 R.plurals.detail_views,
                 views.toInt(),
                 views.toInt()
             )
         }
+        // Owners are not counted (their visits are not social proof); the write is
+        // fire-and-forget because the number above already includes this open.
         if (!isOwner) {
             ListingRepo.incrementViewCount(listing.id)
         }
     }
 
     private fun bindPickupLocation(activity: Activity, dialog: Dialog, listing: Listing) {
+        // resolve() falls back to campus coordinates for listings without a stored pin, so
+        // the map always has somewhere sensible to centre.
         val (latitude, longitude) = CampusLocations.resolve(listing)
         dialog.findViewById<View>(R.id.detailLocationRow).apply {
             contentDescription = activity.getString(R.string.detail_location_view_map)
@@ -244,6 +275,8 @@ object ItemDetailDialog {
         val schoolView = dialog.findViewById<TextView>(R.id.detailSellerSchool)
         val ratingView = dialog.findViewById<TextView>(R.id.detailSellerRating)
 
+        // Show the name denormalised on the listing immediately; the public profile read
+        // below only upgrades the card when it lands, so the sheet never waits on Firestore.
         val listingName = listing.sellerName.ifBlank {
             activity.getString(R.string.detail_seller_fallback)
         }
@@ -252,6 +285,8 @@ object ItemDetailDialog {
         ratingView.text = activity.getString(R.string.detail_seller_new)
 
         if (listing.sellerId.isBlank()) {
+            // No seller on record means no profile to open: strip the row of its click
+            // affordances so it does not look tappable.
             row.isClickable = false
             row.isFocusable = false
             row.contentDescription = null
@@ -261,6 +296,8 @@ object ItemDetailDialog {
         openSellerProfileOnTap(activity, dialog, row, listing, listingName)
 
         ListingRepo.getSellerProfile(listing.sellerId) { profile ->
+            // The read can complete after the sheet was dismissed; touching dead views then
+            // would leak the dialog, so bail out.
             if (!dialog.isShowing) return@getSellerProfile
             profile?.displayName?.takeIf { it.isNotBlank() }
                 ?.let {
@@ -296,6 +333,8 @@ object ItemDetailDialog {
         row.setOnClickListener {
             dialog.dismiss()
             val isSelf = listing.sellerId == FirebaseAuth.getInstance().currentUser?.uid
+            // Tapping your own seller card opens the full profile; other students get the
+            // read-only public profile screen.
             if (isSelf) {
                 activity.startActivity(Intent(activity, ProfileActivity::class.java))
             } else {
@@ -313,6 +352,9 @@ object ItemDetailDialog {
         name: String
     ) {
         val label = "$name ✓"
+        // The span colours only the final check character, leaving the name in the default
+        // text colour. EXCLUSIVE_EXCLUSIVE keeps the span from stretching if text is ever
+        // appended at its boundaries.
         nameView.text = SpannableString(label).apply {
             setSpan(
                 ForegroundColorSpan(
@@ -323,6 +365,7 @@ object ItemDetailDialog {
                 Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
             )
         }
+        // TalkBack hears "verified" rather than trying to interpret the check glyph.
         nameView.contentDescription =
             activity.getString(R.string.detail_seller_verified_name, name)
         initialView.text = name.take(1).uppercase()

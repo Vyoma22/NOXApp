@@ -1,5 +1,12 @@
 package com.example.noxapp.listing.data
 
+/**
+ * In-memory model of one document in the Firestore "listings" collection.
+ *
+ * The defaults double as the fallbacks for missing or malformed fields (see [ListingFields]),
+ * which is what keeps listings written by older app versions readable. Only [id] is a var: it
+ * is assigned from the document id when a snapshot is converted, not stored by the form.
+ */
 data class Listing(
     var id: String = "",
     val title: String = "",
@@ -16,6 +23,8 @@ data class Listing(
     // listing written before that flow existed stays on the Listings tab.
     val sold: Boolean = false,
     val salePending: Boolean = false,
+    // The server writes the real creation time (see ListingRepo.createListing); this device
+    // clock default only stands in for listings that have not been persisted yet.
     val createdAt: Long = System.currentTimeMillis(),
     val latitude: Double = 0.0,
     val longitude: Double = 0.0,

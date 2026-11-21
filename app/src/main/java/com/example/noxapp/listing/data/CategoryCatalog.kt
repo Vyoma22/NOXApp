@@ -2,6 +2,10 @@ package com.example.noxapp.listing.data
 
 import com.example.noxapp.R
 
+/**
+ * One category as shown in a chip row: the name doubles as the value stored on a listing,
+ * and [isSelected] is mutable so a screen can toggle its own chip without rebuilding the list.
+ */
 data class CategoryItem(
     val name: String,
     val iconResId: Int,
@@ -15,6 +19,8 @@ data class CategoryItem(
  * filtered wherever it can be chosen.
  */
 object CategoryCatalog {
+    // "All" means "no category filter"; it lives outside CATEGORIES so it can never be
+    // picked as a real category on the post form.
     val ALL = CategoryItem("All", R.drawable.ic_cat_all, isSelected = true)
 
     val CATEGORIES: List<CategoryItem> = listOf(
@@ -31,6 +37,7 @@ object CategoryCatalog {
         CategoryItem("Miscellaneous", R.drawable.ic_cat_misc)
     )
 
+    /** Category names without the All entry, for pickers that must choose a real category. */
     val NAMES: List<String> = CATEGORIES.map { it.name }
 
     /** The icon for a category name, falling back to the All icon for unknown values. */
@@ -41,5 +48,7 @@ object CategoryCatalog {
 
     /** A fresh row for Home, with All selected and every category reachable by scrolling. */
     fun homeRow(): List<CategoryItem> =
+        // copy() gives each screen its own instances, so selecting a chip on Home never
+        // mutates the shared catalog that Browse and the post form also read.
         listOf(ALL.copy(isSelected = true)) + CATEGORIES.map { it.copy() }
 }
